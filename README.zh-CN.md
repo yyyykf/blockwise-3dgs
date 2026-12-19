@@ -1,6 +1,6 @@
 # Blockwise 3DGS · 大场景三维高斯重建与分块训练
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [项目主页与交互式渲染对比](https://yyyykf.github.io/blockwise-3dgs/zh/)
 
 ## 为什么拍了几千张照片，3DGS 渲染还是很模糊？
 
@@ -179,7 +179,7 @@ python evaluate.py --run runs/site
 
 前景出现大面积暗斑，遮挡了建筑和道路。这是 SmallCity 中退化最明显的视角。共有 5 个视角的 PSNR 下降超过 3 dB。详见[遮罩敏感性分析](docs/results.md#smallcity)和[逐视角指标](results/views.csv)。
 
-[复现实验](docs/results.md#reproduce-the-runs) · [逐场景指标](results/scenes.csv) · [GPU 环境配置](docs/setup.md)
+[拖动对比失败视角](https://yyyykf.github.io/blockwise-3dgs/zh/#pass4_0991) · [复现实验](docs/results.md#reproduce-the-runs) · [逐场景指标](results/scenes.csv) · [GPU 环境配置](docs/setup.md)
 
 ## 局限与许可
 

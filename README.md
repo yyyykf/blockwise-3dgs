@@ -1,6 +1,6 @@
 # Blockwise 3DGS · Large-scale 3D Gaussian Splatting from thousands of photos
 
-**English** · [简体中文 · 大场景 3DGS 分块训练与高斯致密化](README.zh-CN.md)
+**English** · [简体中文 · 大场景 3DGS 分块训练与高斯致密化](README.zh-CN.md) · [Project page & interactive comparison](https://yyyykf.github.io/blockwise-3dgs/)
 
 ## Why do more photos still give you blurry renders?
 
@@ -172,7 +172,7 @@ The PSNR gain is smaller here. Compare the asphalt texture, the painted stripes 
 
 A dark foreground artifact obscures much of the building and road. This was the largest drop on SmallCity. Five views lost more than 3 dB. See the [mask sensitivity analysis](docs/results.md#smallcity) and [all per-view scores](results/views.csv).
 
-[Reproduce the benchmarks](docs/results.md#reproduce-the-runs) · [Scene metrics](results/scenes.csv) · [GPU setup](docs/setup.md)
+[Compare the failure case](https://yyyykf.github.io/blockwise-3dgs/#pass4_0991) · [Reproduce the benchmarks](docs/results.md#reproduce-the-runs) · [Scene metrics](results/scenes.csv) · [GPU setup](docs/setup.md)
 
 ## Limitations and distribution
 
