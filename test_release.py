@@ -24,7 +24,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(
             s,
             dict(
-                preset="s",
+                preset="outdoor",
                 feedback=2,
                 camera_guard=True,
                 polish="split",
@@ -33,10 +33,13 @@ class ReleaseTest(unittest.TestCase):
                 indoor_shell=False,
             ),
         )
+        self.assertEqual(self.config("--preset", "outdoor"), s)
         self.assertEqual(self.config("--preset", "s"), s)
         q = self.config(kind="indoor")
         self.assertTrue(q["indoor_shell"] and q["camera_guard"])
-        self.assertEqual(q["preset"], "q")
+        self.assertEqual(q["preset"], "indoor")
+        for name in ("q", "indoor"):
+            self.assertEqual(self.config("--preset", name, kind="indoor"), q)
         self.assertEqual(q["polish"], "none")
         self.assertEqual(self.config("--feedback", "1")["preset"], "custom")
         with self.assertRaises(ValueError):

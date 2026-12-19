@@ -37,13 +37,7 @@ Set `GS_PYTHON` to an absolute path before running the 3DGS install commands abo
 
 ## References
 
-- Kerbl et al., [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/).
-- Fang and Wang, [Mini-Splatting2](https://arxiv.org/abs/2411.12788).
-- Schönberger and Frahm, [COLMAP](https://colmap.github.io/bibliography.html).
-- Barron et al., [Mip-NeRF 360](https://jonbarron.info/mipnerf360/).
-- Kerbl et al., [A Hierarchical 3D Gaussian Representation for Real-Time Rendering of Very Large Datasets](https://github.com/graphdeco-inria/hierarchical-3d-gaussians) (SmallCity).
-- [Uni10K dataset and source files](https://huggingface.co/datasets/mattia-durso/Uni10K).
-- Zhang et al., [LPIPS](https://github.com/richzhang/PerceptualSimilarity).
+See the [papers and their roles](README.md#references) and [BibTeX entries](references.bib). The installation commands above pin the upstream implementations used for training and evaluation.
 
 ## Distribution
 

@@ -3,7 +3,7 @@
 import argparse, os, json, subprocess, sys, time
 from pathlib import Path
 from dataset import Scene
-from presets import CUSTOM, add_options, options
+from presets import CUSTOM, add_options, canonical_preset, options
 
 
 def root(key):
@@ -99,7 +99,11 @@ def parser():
         help="Every Nth sorted image is test. 0 uses all images",
     )
     p.add_argument("--method", choices=["gs", "mini", "ours"], default="ours")
-    p.add_argument("--kind", choices=["indoor", "outdoor"], default="outdoor")
+    p.add_argument(
+        "--kind",
+        choices=["indoor", "outdoor"],
+        help="Defaults to outdoor unless the indoor preset is selected",
+    )
     p.add_argument("--port", type=int, default=6481)
     p.add_argument(
         "--cell",
@@ -116,6 +120,8 @@ def parser():
 
 def main():
     args = parser().parse_args()
+    if args.kind is None:
+        args.kind = "indoor" if args.preset == "indoor" else "outdoor"
     if args.hold < 0 or args.hold == 1 or args.budget < 2 or args.cell < 0:
         raise ValueError("Invalid settings")
     if not args.cell and args.axes != "xy":
@@ -133,8 +139,12 @@ def main():
         spec.pop(key)
     config = s.out / "run.json"
     encoded = json.dumps(spec, default=str, indent=2)
-    if config.exists() and config.read_text() != encoded:
-        raise ValueError("Use a new output directory for a different run")
+    if config.exists():
+        saved = json.loads(config.read_text())
+        if "preset" in saved:
+            saved["preset"] = canonical_preset(saved["preset"])
+        if saved != json.loads(encoded):
+            raise ValueError("Use a new output directory for a different run")
     config.write_text(encoded)
     if args.method == "ours":
         from pipeline import reconstruct

@@ -11,7 +11,7 @@ CUSTOM = dict(
 )
 PRESETS = {
     "custom": CUSTOM,
-    "s": dict(
+    "outdoor": dict(
         CUSTOM,
         feedback=2,
         camera_guard=True,
@@ -19,16 +19,22 @@ PRESETS = {
         band3=0.75,
         preserve_mean=True,
     ),
-    "q": dict(CUSTOM, feedback=2, camera_guard=True, indoor_shell=True),
+    "indoor": dict(CUSTOM, feedback=2, camera_guard=True, indoor_shell=True),
 }
+
+
+def canonical_preset(name):
+    """Accept old CLI flags and saved run configurations."""
+    return {"s": "outdoor", "q": "indoor"}.get(name, name)
 
 
 def add_options(p):
     p.add_argument(
         "--preset",
+        type=canonical_preset,
         choices=["auto", *PRESETS],
         default="auto",
-        help="Default: S outdoors, Q indoors. Manual fusion flags select custom.",
+        help="Auto follows the scene kind. Manual fusion flags select custom.",
     )
     p.add_argument(
         "--feedback", type=int, choices=[0, 1, 2], help="Extra detail cap multiplier"
@@ -46,7 +52,7 @@ def options(args, kind):
     }
     preset = args.preset
     if preset == "auto":
-        preset = "custom" if manual else ("q" if kind == "indoor" else "s")
+        preset = "custom" if manual else kind
     if manual and preset != "custom":
         raise ValueError("Use --preset custom for manual fusion flags")
     config = dict(PRESETS[preset], **manual)

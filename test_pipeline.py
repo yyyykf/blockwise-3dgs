@@ -1,6 +1,9 @@
 """CPU-only regression tests with a generated COLMAP model."""
 
+import json
 import struct
+from unittest.mock import patch
+import run
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +64,23 @@ class PipelineTest(unittest.TestCase):
             budget=5,
         )
         self.s = Scene(self.args)
+
+    def test_legacy_resume(self):
+        out = self.s.out
+        config = out / "run.json"
+        args = ["run.py", "--scene", str(self.s.root), "--out", str(out), "--plan-only"]
+        with patch("sys.argv", args):
+            run.main()
+        saved = json.loads(config.read_text())
+        self.assertEqual(saved["preset"], "outdoor")
+        saved["preset"] = "s"
+        config.write_text(json.dumps(saved))
+        with patch("sys.argv", args + ["--preset", "outdoor"]):
+            run.main()
+        self.assertEqual(json.loads(config.read_text())["preset"], "outdoor")
+        with patch("sys.argv", args + ["--cell", "3"]):
+            with self.assertRaisesRegex(ValueError, "different run"):
+                run.main()
 
     def test_split_and_stage(self):
         s = self.s

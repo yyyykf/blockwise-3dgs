@@ -61,13 +61,8 @@ def main():
         ("Indoor", indoor),
         ("All", outdoor | indoor),
     ]:
-        for method in ["3DGS", "Mini-Splatting2", "default"]:
-            records = [
-                scenes[
-                    s, ("Q" if s in indoor else "S") if method == "default" else method
-                ]
-                for s in names
-            ]
+        for method in ["3DGS", "Mini-Splatting2", "Blockwise 3DGS"]:
+            records = [scenes[s, method] for s in names]
             print(
                 "Mip-NeRF 360",
                 group,

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 464" width="980" height="464" role="img" aria-labelledby="title desc">
 <title id="title">SmallCity paired test results</title>
-<desc id="desc">PSNR for S minus 3DGS, ordered by gain. 693 of 728 views improve. The mean is 2.224 dB and the worst drop is 6.562 dB.</desc>
+<desc id="desc">PSNR for Blockwise 3DGS minus 3DGS, ordered by gain. 693 of 728 views improve. The mean is 2.224 dB and the worst drop is 6.562 dB.</desc>
 <rect width="980" height="464" fill="#f5f9fb" rx="14"/>
 <g font-family="Arial, sans-serif" fill="#172e45">
 <text x="40" y="45" font-size="24" font-weight="bold">SmallCity  /  PSNR change per held-out view</text>
-<text x="40" y="79" font-size="18" fill="#456078">S compared with original 3DGS     ·     728 paired views     ·     sorted by change</text>
+<text x="40" y="79" font-size="18" fill="#456078">Blockwise 3DGS vs. original 3DGS     ·     728 paired views     ·     sorted by change</text>
 <text x="936" y="45" font-size="25" font-weight="bold" text-anchor="end" fill="#04695e">+2.224 dB mean</text>
 <text x="936" y="79" font-size="18" text-anchor="end" fill="#04695e">693 views improved</text>
 <path d="M90 141H930" stroke="#c4d3dc"/><text x="74" y="146" font-size="16" text-anchor="end">+8</text>

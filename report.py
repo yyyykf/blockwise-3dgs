@@ -5,6 +5,7 @@ from pathlib import Path
 from benchmark import SCENES, INDOOR
 
 METHODS = ("gs", "mini", "ours")
+LABELS = {"gs": "3DGS", "mini": "Mini-Splatting2", "ours": "Blockwise 3DGS"}
 METRICS = ("psnr", "ssim", "lpips", "gaussians", "seconds")
 
 
@@ -127,7 +128,9 @@ def main():
     for r in rows:
         table.append(
             "| {scene} | {method} | {psnr:.3f} | {ssim:.4f} | {lpips:.4f} | {million:.3f} | {minutes:.1f} |".format(
-                **r, million=r["gaussians"] / 1e6, minutes=r["seconds"] / 60
+                **dict(r, method=LABELS[r["method"]]),
+                million=r["gaussians"] / 1e6,
+                minutes=r["seconds"] / 60,
             )
         )
     (a.root / "results.md").write_text("\n".join(table) + "\n")
