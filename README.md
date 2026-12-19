@@ -1,4 +1,6 @@
-# Blockwise 3DGS · Large-scale Gaussian splatting from thousands of photos
+# Blockwise 3DGS · Large-scale 3D Gaussian Splatting from thousands of photos
+
+**English** · [简体中文 · 大场景 3DGS 分块训练与高斯致密化](README.zh-CN.md)
 
 ## Why do more photos still give you blurry renders?
 
@@ -6,7 +8,7 @@ You photographed an entire street, registered thousands of images in COLMAP and 
 
 At one image per step, 30,000 steps give each of 100 photos **300 visits** on average. With 5,000 photos, that drops to **just six**. If you densify every 100 steps, at most **2%** of your photos can contribute between splits. An entire storefront may go unseen.
 
-**Blockwise 3DGS** gives each part of the scene a smaller set of overlapping views, schedules global densification by full passes through the photos, and exports **one standard 3DGS PLY**. You choose the spatial scale and a local image budget. The training schedule follows from the plan.
+**Blockwise 3DGS** uses blockwise training for large-scale scene reconstruction. It groups overlapping COLMAP views, trains a Mini-Splatting2 model for each group and schedules global Gaussian densification by full passes through the training photos. Multi-view fusion recovers details across block boundaries and exports **one standard 3DGS PLY**.
 
 | Original 3DGS | Blockwise 3DGS |
 | :---: | :---: |
@@ -15,7 +17,7 @@ At one image per step, 30,000 steps give each of 100 photos **300 visits** on av
 
 **SmallCity · `pass4_0461` · +5.93 dB PSNR.** Compare the side mirror, front wheel and pavement in the lower right. This is a selected held-out view. The mean gain over all 728 views was **+2.224 dB**, with more training and a larger model. [More comparisons and a failure case](#smallcity-render-comparisons)
 
-[Method](#how-it-works) · [Quick start](#how-to-use-it) · [Results](#benchmark-results) · [References](#references) · [BibTeX](references.bib)
+[Method](#how-it-works) · [Training steps and densification](#training-steps-and-densification) · [Quick start](#how-to-use-it) · [Results](#benchmark-results) · [References](#references) · [BibTeX](references.bib)
 
 ## How it works
 
@@ -26,6 +28,20 @@ At one image per step, 30,000 steps give each of 100 photos **300 visits** on av
 5. **Refine one scene.** Merge the selected Gaussians at reduced opacity, refine the combined model and revisit weak training views. The exported PLY works in a standard viewer without switching blocks at render time.
 
 The **outdoor** preset finishes with a low-rate refinement stage and attenuates degree-three spherical harmonics while preserving mean training-view color. The **indoor** preset fits appearance with a fixed background shell. See the [training schedule and ablations](docs/method.md) and [preset definitions](blockwise/presets.py).
+
+## Training steps and densification
+
+### How many training iterations do I need for 5,000 photos?
+
+Count **training views after the holdout**. Local jobs keep the [Mini-Splatting2 schedule](configs/mini.json) of 18,000 steps each. Global training uses passes. With 5,000 training views, one base pass takes 5,000 image steps. The 16 passes of the first stage (`fresh`) therefore take 80,000 steps. Later stages have their own budgets, and `dense` revisits weak views.
+
+### How should I set the 3DGS densification interval?
+
+The [original 3DGS baseline](third_party/graphdeco/arguments/__init__.py) uses `densification_interval` in iterations. For the Blockwise global model, set `stages.<stage>.split_after` in a [JSON override](docs/method.md#configuration-and-checkpoints). In the default `full` profile, `fresh` collects projected gradients over passes 3, 6 and 10. With 5,000 training views, Gaussian splitting can occur at steps **15,000, 30,000 and 50,000** of that stage, subject to the point cap and [candidate filters](blockwise/training/densification.py).
+
+### How do I merge overlapping 3DGS blocks without losing details?
+
+A crop can remove a well-reconstructed car at a block boundary. A simple concatenation can keep duplicates and floaters. The [fusion code](blockwise/fusion/) compares local and global patch errors on training views, keeps supported details, removes duplicates and filters extra Gaussians near cameras. Check `extra.json` for the number recovered outside their original blocks.
 
 ## How to use it
 
