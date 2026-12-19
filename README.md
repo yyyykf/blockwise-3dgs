@@ -4,7 +4,7 @@
 
 You photographed an entire street, registered thousands of images in COLMAP and ran the original 3DGS code. The buildings look good from some angles, but nearby cars blur into the road. **Are 30,000 training steps enough? How often should you densify when your capture grows from one building to a whole neighborhood?**
 
-At one image per step, 30,000 steps give each of 100 training photos about **300 visits** on average. With 5,094 training photos on SmallCity, that drops to **about six**. If you densify every 100 steps, at most 100 of those 5,094 photos can contribute between two splits. An entire storefront may go unseen.
+At one image per step, 30,000 steps give each of 100 photos **300 visits** on average. With 5,000 photos, that drops to **just six**. If you densify every 100 steps, at most **2%** of your photos can contribute between splits. An entire storefront may go unseen.
 
 **Blockwise 3DGS** gives each part of the scene a smaller set of overlapping views, schedules global densification by full passes through the photos, and exports **one standard 3DGS PLY**. You choose the spatial scale and a local image budget. The training schedule follows from the plan.
 
