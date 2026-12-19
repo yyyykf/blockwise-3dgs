@@ -6,18 +6,7 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image
 import torch
-from blockwise.runtime import activate_renderer
-
-activate_renderer()
-from gaussian_renderer import render
-from utils.loss_utils import ssim as ssim
-from lpipsPyTorch import lpips as lpips
-from scene.gaussian_model import GaussianModel
-from utils.graphics_utils import getProjectionMatrix, getWorld2View2
-
-PIPE = SimpleNamespace(
-    debug=False, compute_cov3D_python=False, convert_SHs_python=False
-)
+from .backend import render, PIPE, getProjectionMatrix, getWorld2View2
 
 
 class Views:
@@ -63,9 +52,3 @@ class Views:
     def draw(self, m, i):
         cam, target = self.get(i)
         return render(cam, m, PIPE, self.bg), target
-
-
-def load(path):
-    model = GaussianModel(3)
-    model.load_ply(str(path))
-    return model

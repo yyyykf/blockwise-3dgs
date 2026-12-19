@@ -19,6 +19,6 @@ The standalone distribution contains selected training, rendering and evaluation
 - The Mini-Splatting2 Gaussian model exposes a culling-buffer factory. The optional [compact baseline](blockwise/baseline_storage.py) uses it to store visibility masks losslessly on the host. The regular path keeps the original CUDA Boolean allocation.
 - The original 3DGS baseline imports OpenCV only in optional depth paths. The documented RGB workflows do not use depth inputs.
 - The three rasterizer build files use the shared GLM include directory. The MS code guards invalid tile indices and empty backward work. Simple KNN includes the floating-point limits header explicitly and has a local package initializer.
-- Both trainers use the same in-tree KNN and fused SSIM sources. Each has its own rasterizer. The [benchmark history](RESULTS.md#resources-and-scope) describes the original experiments.
+- Both trainers use the same in-tree KNN and fused SSIM sources. Each has its own rasterizer. The [benchmark history](docs/results.md#resources-and-scope) describes the original experiments.
 
 See [references](README.md#references) and [BibTeX](references.bib) for the research papers.

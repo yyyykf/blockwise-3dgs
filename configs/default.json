@@ -1,0 +1,118 @@
+{
+  "partition": {
+    "margin": 1.25,
+    "overlap": 0.25,
+    "sample_limit": 250000,
+    "depth_tolerance": 0.025,
+    "proximity_weight": 0.32,
+    "min_views": 80,
+    "auto_min_views": 24,
+    "support_ratio": 1.35,
+    "auto_share": 0.55
+  },
+  "fusion": {
+    "core_limit": 2600000,
+    "support_voxel": 0.16,
+    "max_scale": 0.07,
+    "dedup_voxel": 0.018,
+    "min_logit": -1.7,
+    "logit_reduction": 3.2,
+    "min_weight": 0.05,
+    "max_radius": 36,
+    "min_views": 4,
+    "min_win_ratio": 0.55,
+    "min_log_gain": 0.04,
+    "extra_limit": 300000,
+    "guard_neighbors": 64,
+    "guard_cap": 1.4,
+    "guard_fraction": 0.65
+  },
+  "training": {
+    "seed": 317,
+    "initial_voxel": 0.047,
+    "max_initial_scale": 1.5,
+    "weak_psnr": 20.5,
+    "mip_target_views": 180,
+    "fusion_prune": 0.012,
+    "refine_prune": 0.012,
+    "dense_prune": 0.02
+  },
+  "densification": {
+    "min_views": 4,
+    "min_opacity": 0.02,
+    "min_scale": 0.002,
+    "fresh_growth": 0.38,
+    "growth": 0.24,
+    "fresh_offset": 0.43,
+    "offset": 0.35,
+    "fresh_shrink": 1.34,
+    "shrink": 1.23,
+    "opacity_power": 0.65,
+    "refine_power": 0.78,
+    "dense_power": 0.88,
+    "default_power": 0.65
+  },
+  "background": {
+    "passes": 10,
+    "count": 16384,
+    "brightness": 0.25
+  },
+  "stages": {
+    "fresh": {
+      "passes": 16,
+      "split_after": [3, 6, 10],
+      "cap": 2400000,
+      "resolution_divisor": 2,
+      "learning_rates": [0.00065, 0.004, 0.00033, 0.032, 0.004, 0.0008],
+      "decay": [0.04, 0.33, 0.4, 0.2, 0.3, 0.3]
+    },
+    "native": {
+      "passes": 12,
+      "split_after": [2, 5, 9],
+      "cap": 4000000,
+      "resolution_divisor": 1,
+      "learning_rates": [0.00016, 0.002, 0.0002, 0.015, 0.002, 0.00045],
+      "decay": [0.08, 0.25, 0.35, 0.3, 0.25, 0.35]
+    },
+    "fusion": {
+      "passes": 16,
+      "split_after": [],
+      "cap": 0,
+      "resolution_divisor": 2,
+      "learning_rates": [0.00016, 0.002, 0.0002, 0.015, 0.002, 0.00045],
+      "decay": [0.08, 0.25, 0.35, 0.3, 0.25, 0.35]
+    },
+    "unified": {
+      "passes": 6,
+      "split_after": [],
+      "cap": 0,
+      "resolution_divisor": 1,
+      "learning_rates": [0.000105, 0.0018, 0.0003, 0.011, 0.0019, 0.0004],
+      "decay": [0.12, 0.25, 0.3, 0.25, 0.24, 0.25]
+    },
+    "refine": {
+      "passes": 28,
+      "split_after": [1, 4, 8],
+      "cap": 8300000,
+      "resolution_divisor": 1,
+      "learning_rates": [9.5e-05, 0.0019, 0.00135, 0.014, 0.00245, 0.00065],
+      "decay": [0.1, 0.14, 0.12, 0.16, 0.15, 0.15]
+    },
+    "dense": {
+      "passes": 36,
+      "split_after": [1, 5, 9],
+      "cap": 11300000,
+      "resolution_divisor": 1,
+      "learning_rates": [7e-05, 0.0015, 0.0018, 0.011, 0.0017, 0.0005],
+      "decay": [0.08, 0.14, 0.09, 0.16, 0.15, 0.15]
+    },
+    "polish": {
+      "passes": 18,
+      "split_after": [1, 5],
+      "cap": 11300000,
+      "resolution_divisor": 1,
+      "learning_rates": [3.5e-05, 0.00085, 0.00065, 0.007, 0.0011, 0.0003],
+      "decay": [0.1, 0.1, 0.12, 0.15, 0.15, 0.15]
+    }
+  }
+}

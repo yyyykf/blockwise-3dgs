@@ -118,7 +118,7 @@ def audit(layout, ids, xy, vis):
     )
 
 
-def choose(s, old):
+def select_partition_strategy(s, old):
     name = s.root.name
     if not 2 <= len(old["blocks"]) <= 8:
         return old

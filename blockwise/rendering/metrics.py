@@ -3,12 +3,13 @@
 import json, math, statistics
 import torch
 from PIL import Image
-from blockwise.rendering import Views, load, ssim, lpips
+from .views import Views
+from .backend import load_model, ssim, lpips
 
 
 @torch.no_grad()
 def evaluate(scene, path, *, use_lpips=True):
-    m = load(path)
+    m = load_model(path)
     views = Views(scene)
     rows = []
     for i in scene.test:

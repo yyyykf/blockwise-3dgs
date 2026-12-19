@@ -1,0 +1,7 @@
+{
+  "feedback": 2,
+  "camera_guard": true,
+  "polish": "split",
+  "band3": 0.75,
+  "preserve_mean": true
+}

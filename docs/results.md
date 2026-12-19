@@ -1,6 +1,6 @@
 # Evaluation and reproduction
 
-[Overview](README.md) · [Scene metrics](results/scenes.csv) · [Per-view scores](results/views.csv) · [Method and ablations](GUARD_RESULTS.md) · [Dataset and metric references](README.md#references)
+[Overview](../README.md) · [Scene metrics](../results/scenes.csv) · [Per-view scores](../results/views.csv) · [Method and ablations](method.md) · [Dataset and metric references](../README.md#references)
 
 ## Protocol
 
@@ -68,7 +68,7 @@ The large runs used a multi-GPU job queue, memory-mapped RGB caches and per-bloc
 
 ## Reproduce the runs
 
-Follow [SETUP.md](SETUP.md) first. The public downloads are [SmallCity](https://repo-sam.inria.fr/fungraph/hierarchical-3d-gaussians/datasets/full_scenes/small_city.zip), [Uni10K](https://huggingface.co/datasets/mattia-durso/Uni10K/tree/main/shards) and [Mip-NeRF 360](https://jonbarron.info/mipnerf360/). Use the complete SmallCity archive and extract all Uni10K shards into a common directory.
+Follow [the setup guide](setup.md) first. The public downloads are [SmallCity](https://repo-sam.inria.fr/fungraph/hierarchical-3d-gaussians/datasets/full_scenes/small_city.zip), [Uni10K](https://huggingface.co/datasets/mattia-durso/Uni10K/tree/main/shards) and [Mip-NeRF 360](https://jonbarron.info/mipnerf360/). Use the complete SmallCity archive and extract all Uni10K shards into a common directory.
 
 ```bash
 # Use empty destinations. Original images and calibration remain untouched.

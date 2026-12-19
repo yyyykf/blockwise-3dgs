@@ -1,5 +1,8 @@
 """Shared method selection for reconstruction and the benchmark runner."""
 
+import json
+from blockwise.runtime import ROOT
+
 # Explicit ablation flags keep the historical defaults for all other options.
 CUSTOM = dict(
     feedback=1,
@@ -9,18 +12,12 @@ CUSTOM = dict(
     preserve_mean=False,
     indoor_shell=False,
 )
-PRESETS = {
-    "custom": CUSTOM,
-    "outdoor": dict(
-        CUSTOM,
-        feedback=2,
-        camera_guard=True,
-        polish="split",
-        band3=0.75,
-        preserve_mean=True,
-    ),
-    "indoor": dict(CUSTOM, feedback=2, camera_guard=True, indoor_shell=True),
-}
+PRESETS = {"custom": CUSTOM}
+for name in ("outdoor", "indoor"):
+    PRESETS[name] = {
+        **CUSTOM,
+        **json.loads((ROOT / "configs" / f"{name}.json").read_text()),
+    }
 
 
 def canonical_preset(name):

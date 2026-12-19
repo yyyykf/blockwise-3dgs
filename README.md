@@ -25,7 +25,7 @@ At one image per step, 30,000 steps give each of 100 photos **300 visits** on av
 4. **Multi-view detail recovery.** A hard crop can cut off a car that one block reconstructed well. Keeping everything can introduce floaters. We compare local and global renders against patches in the training photos. A Gaussian outside its block can survive if the local model consistently fits those patches better across views. We remove duplicates and reject extra points too close to training cameras.
 5. **Refine one scene.** Merge the selected Gaussians at reduced opacity, refine the combined model and revisit weak training views. The exported PLY works in a standard viewer without switching blocks at render time.
 
-The **outdoor** preset finishes with a low-rate refinement stage and attenuates degree-three spherical harmonics while preserving mean training-view color. The **indoor** preset fits appearance with a fixed background shell. See the [training schedule and ablations](GUARD_RESULTS.md) and [preset definitions](blockwise/presets.py).
+The **outdoor** preset finishes with a low-rate refinement stage and attenuates degree-three spherical harmonics while preserving mean training-view color. The **indoor** preset fits appearance with a fixed background shell. See the [training schedule and ablations](docs/method.md) and [preset definitions](blockwise/presets.py).
 
 ## How to use it
 
@@ -41,7 +41,7 @@ conda activate blockwise-3dgs
 bash scripts/setup.sh
 ```
 
-The installer fetches Python packages and compiles the bundled sources locally. See [CPU-only planning](SETUP.md#cpu-planning), [manual GPU setup](SETUP.md#gpu-setup) and [offline evaluation](SETUP.md#offline-training-and-evaluation).
+The installer fetches Python packages and compiles the bundled sources locally. See [CPU-only planning](docs/setup.md#cpu-planning), [manual GPU setup](docs/setup.md#gpu-setup) and [offline evaluation](docs/setup.md#offline-training-and-evaluation).
 
 ### 2. Prepare your photos and camera poses
 
@@ -70,7 +70,7 @@ python run.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8 --pl
 python run.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8
 ```
 
-Open **`runs/site/final.ply`** in a 3DGS viewer that supports degree-3 spherical harmonics. The run also writes the resolved settings and split to `run.json`, camera assignments to `scene.json`, recovery counts to `extra.json`, and held-out scores to `metrics.json`. Use a fresh directory for a different configuration. Repeating a command reuses completed stages.
+Open **`runs/site/final.ply`** in a 3DGS viewer that supports degree-3 spherical harmonics. The run also writes the command options and split to `run.json`, the Blockwise settings to `settings.json`, camera assignments to `scene.json`, recovery counts to `extra.json`, and held-out scores to `metrics.json`. Use a fresh directory for a different configuration. Repeating a command reuses completed stages.
 
 | Option | How to choose |
 |---|---|
@@ -80,18 +80,34 @@ Open **`runs/site/final.ply`** in a 3DGS viewer that supports degree-3 spherical
 | `--hold 8` | Hold out every eighth sorted photo starting at index zero. Use `--hold 0` for an all-photo reconstruction without test metrics. |
 | `--kind outdoor` | Selects the outdoor preset by default. Use `--kind indoor` for the indoor preset. |
 
+### 4. Train, render or evaluate separately
+
+Use the following commands when you want to inspect renders before scoring them. If you already ran step 3, you can start with `render.py`.
+
+```bash
+python train.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8
+python render.py --run runs/site --split test
+python evaluate.py --run runs/site
+```
+
+The renderer writes RGB PNGs and a map to the original image names in `runs/site/renders/test/`. Choose `--split train` or `--split all` to inspect other cameras. Evaluation writes `metrics.json` and a ground-truth/render pair in `preview.png`. It requires held-out cameras. Both commands check the saved split and accept `--scene` if the input moved.
+
+The [configuration guide](docs/method.md#configuration-and-checkpoints) covers overrides, stage order and resume behavior. See the [regression checks](docs/regression.md) for a small end-to-end test.
+
 ### Project layout
 
-| Path | Contents |
+| Path | Responsibility |
 |---|---|
-| [run.py](run.py) | Plan, train and evaluate one scene |
-| [blockwise/geometry/](blockwise/geometry/) | COLMAP input, visibility and block assignment |
-| [blockwise/training/](blockwise/training/) | Global fitting, detail recovery, camera protection and appearance refinement |
-| [blockwise/pipeline.py](blockwise/pipeline.py) | Local training, core selection and fusion |
-| [configs/](configs/) | Mini-Splatting2 training schedule |
-| [third_party/](third_party/) · [extensions/](extensions/) | Included trainers, math headers and CUDA source |
-| [scripts/](scripts/) · [tests/](tests/) | Installation, compilation and regression tests |
-| [results/](results/) | Published metrics and visual comparisons |
+| [run.py](run.py) · [CLI](blockwise/cli.py) · [pipeline](blockwise/pipeline.py) | Parse options, resume checkpoints and run stages in order |
+| [data](blockwise/data/) · [partitioning](blockwise/partitioning/) | Read COLMAP, hold out test cameras, score visibility and assign local jobs |
+| [training](blockwise/training/) | Launch local training, optimize the global model and schedule Gaussian splits |
+| [fusion](blockwise/fusion/) | Extract the core, recover multi-view details, filter near cameras and merge |
+| [refinement](blockwise/refinement/) | Estimate training exposure, adjust spherical harmonics and fit the indoor background |
+| [rendering](blockwise/rendering/) | Load the backend, render cameras, serialize PLYs and evaluate held-out views |
+| [configs](configs/) | Base settings, indoor/outdoor presets and the Mini-Splatting2 schedule |
+| [third_party](third_party/) · [extensions](extensions/) | Bundled trainers, headers and CUDA sources |
+| [scripts](scripts/) · [tests](tests/) | Installation, compilation and regression tests |
+| [benchmarks](benchmarks/) · [results](results/) | Schedule comparisons, verify published scores and inspect renders |
 
 ## Benchmark results
 
@@ -103,11 +119,11 @@ Open **`runs/site/final.ply`** in a 3DGS viewer that supports degree-3 spherical
 | Mip-NeRF 360 overall | 27.558 | 27.359 | **28.026** | 9 scenes, equal scene weight |
 | Uni10K | 21.939 | 20.385 | Pending | 1,258 test views |
 
-All values are PSNR in dB. The Mip-NeRF 360 rows overlap. These datasets informed development. See [full results](RESULTS.md) for SSIM, VGG LPIPS, per-scene regressions and compute costs.
+All values are PSNR in dB. The Mip-NeRF 360 rows overlap. These datasets informed development. See [full results](docs/results.md) for SSIM, VGG LPIPS, per-scene regressions and compute costs.
 
 ### SmallCity render comparisons
 
-On SmallCity, Blockwise 3DGS improved PSNR on **693 of 728** held-out views. It used **11.30 million** Gaussians versus **1.54 million** for original 3DGS. The methods used different [training budgets](RESULTS.md#resources-and-scope).
+On SmallCity, Blockwise 3DGS improved PSNR on **693 of 728** held-out views. It used **11.30 million** Gaussians versus **1.54 million** for original 3DGS. The methods used different [training budgets](docs/results.md#resources-and-scope).
 
 ![SmallCity PSNR change across all 728 test views, sorted from worst to best](results/smallcity.svg)
 
@@ -138,19 +154,19 @@ The PSNR gain is smaller here. Compare the asphalt texture, the painted stripes 
 | [<img src="results/smallcity/pass4_0991-3dgs.png" alt="Street with a dark foreground artifact rendered by 3DGS" width="288">](results/smallcity/pass4_0991-3dgs.png) | [<img src="results/smallcity/pass4_0991-mini.png" alt="Street with a dark foreground artifact rendered by Mini-Splatting2" width="288">](results/smallcity/pass4_0991-mini.png) | [<img src="results/smallcity/pass4_0991-blockwise.png" alt="Street with a dark foreground artifact rendered by Blockwise 3DGS" width="288">](results/smallcity/pass4_0991-blockwise.png) |
 | 14.75 dB | 12.52 dB | 8.19 dB |
 
-A dark foreground artifact obscures much of the building and road. This was the largest drop on SmallCity. Five views lost more than 3 dB. See the [mask sensitivity analysis](RESULTS.md#smallcity) and [all per-view scores](results/views.csv).
+A dark foreground artifact obscures much of the building and road. This was the largest drop on SmallCity. Five views lost more than 3 dB. See the [mask sensitivity analysis](docs/results.md#smallcity) and [all per-view scores](results/views.csv).
 
-[Reproduce the benchmarks](RESULTS.md#reproduce-the-runs) · [Scene metrics](results/scenes.csv) · [GPU setup](SETUP.md)
+[Reproduce the benchmarks](docs/results.md#reproduce-the-runs) · [Scene metrics](results/scenes.csv) · [GPU setup](docs/setup.md)
 
 ## Limitations and distribution
 
 - SmallCity includes blacked-out regions. Whole-frame scores count these pixels. Severe dark occlusions remain in some held-out views.
-- Feedback cost grows with the product of local jobs and training cameras. Plan for large intermediate PLYs, CPU memory and GPU memory. The [resource notes](RESULTS.md#resources-and-scope) explain how the experiments ran.
-- Datasets and pretrained weights are excluded. Bundled Gaussian-Splatting code is for non-commercial research and evaluation. Review [third-party licenses and changes](THIRD_PARTY.md) and [distribution terms](SETUP.md#distribution).
+- Feedback cost grows with the product of local jobs and training cameras. Plan for large intermediate PLYs, CPU memory and GPU memory. The [resource notes](docs/results.md#resources-and-scope) explain how the experiments ran.
+- Datasets and pretrained weights are excluded. Bundled Gaussian-Splatting code is for non-commercial research and evaluation. Review [third-party licenses and changes](THIRD_PARTY.md) and [distribution terms](docs/setup.md#distribution).
 
 ## References
 
-[Download BibTeX](references.bib) · [Included implementations](THIRD_PARTY.md) · [Dataset downloads](RESULTS.md#reproduce-the-runs)
+[Download BibTeX](references.bib) · [Included implementations](THIRD_PARTY.md) · [Dataset downloads](docs/results.md#reproduce-the-runs)
 
 ### Reconstruction
 

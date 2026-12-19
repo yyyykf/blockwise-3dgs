@@ -25,10 +25,10 @@ def check(gs):
     if not Path(renderer.__file__).resolve().is_relative_to(backend):
         raise ImportError(f"Unexpected renderer at {renderer.__file__}")
     if not gs:
-        from blockwise.training import optimize
-        from blockwise import evaluate
+        from blockwise.training import global_trainer
+        from blockwise.rendering import metrics
 
-        assert callable(optimize.fit) and callable(evaluate.evaluate)
+        assert callable(global_trainer.train_stage) and callable(metrics.evaluate)
     x = torch.rand(1, 3, 32, 32, device="cuda", requires_grad=True)
     fused_ssim(x, x.detach().clone()).backward()
     dist = distCUDA2(torch.rand(2048, 3, device="cuda"))

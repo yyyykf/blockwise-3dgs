@@ -1,7 +1,5 @@
 """COLMAP readers and training-only staging. No changes to the input scene."""
 
-import json
-import shutil
 import struct
 from pathlib import Path
 import numpy as np
@@ -22,7 +20,7 @@ def unpack(f, fmt):
     return struct.unpack("<" + fmt, f.read(struct.calcsize("<" + fmt)))
 
 
-def cameras(sparse):
+def read_cameras(sparse):
     intr = {}
     with (sparse / "cameras.bin").open("rb") as f:
         for _ in range(unpack(f, "Q")[0]):
@@ -63,7 +61,7 @@ def cameras(sparse):
     return rows
 
 
-def cloud(sparse, ply=None):
+def read_cloud(sparse, ply=None):
     if ply or not (sparse / "points3D.bin").exists():
         data = PlyData.read(str(ply or sparse / "points3D.ply"))["vertex"]
         pts = np.zeros(len(data), dtype=POINT)
@@ -81,52 +79,3 @@ def cloud(sparse, ply=None):
     pts["id"] = np.arange(1, len(pts) + 1)
     pts["tracks"] = 0
     return pts
-
-
-class Scene:
-    def __init__(self, args):
-        self.root = args.scene.resolve()
-        self.images = self.root / args.images
-        self.sparse = self.root / "sparse" / "0"
-        self.rows = cameras(self.sparse)
-        self.poses = np.array([r[2] for r in self.rows])
-        self.names = [r[0] for r in self.rows]
-        for n in self.names:
-            if not (self.images / n).is_file():
-                raise FileNotFoundError(self.images / n)
-        self.test = list(range(0, len(self.names), args.hold)) if args.hold else []
-        self.train = sorted(set(range(len(self.names))) - set(self.test))
-        if len(self.train) < 2:
-            raise ValueError("Too few training views")
-        self.out = args.out.resolve()
-        self.out.mkdir(parents=True, exist_ok=True)
-        self.points = cloud(self.sparse, args.ply)
-        self.split = dict(
-            train=[self.names[i] for i in self.train],
-            test=[self.names[i] for i in self.test],
-        )
-
-    def stage(self, folder, ids, pts):
-        if not set(ids) <= set(self.train):
-            raise ValueError("Test image in training stage")
-        sp = folder / "sparse" / "0"
-        sp.mkdir(parents=True, exist_ok=True)
-        images = folder / "images"
-        images.mkdir(exist_ok=True)
-        shutil.copyfile(self.sparse / "cameras.bin", sp / "cameras.bin")
-        with (sp / "images.bin").open("wb") as f:
-            f.write(struct.pack("<Q", len(ids)))
-            for i in sorted(ids):
-                name, head, _ = self.rows[i]
-                flat = f"im{i:08d}" + Path(name).suffix
-                dest = images / flat
-                src = self.images / name
-                if not dest.is_symlink():
-                    dest.symlink_to(src)
-                if dest.resolve() != src.resolve():
-                    raise ValueError("Stale image link")
-                f.write(head + flat.encode() + bytes(9))
-        with (sp / "points3D.bin").open("wb") as f:
-            f.write(struct.pack("<Q", len(pts)))
-            pts.tofile(f)
-        (folder / "ids.json").write_text(json.dumps(list(map(int, ids))))

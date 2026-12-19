@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 
+from blockwise.partitioning.grid import in_block
 from blockwise.runtime import GS, MINI, ROOT, training_env
 
 
@@ -14,7 +15,7 @@ def mini_config(local):
     return config
 
 
-def backend(scene, args, folder, ids, points, method, local=False):
+def train_backend(scene, args, folder, ids, points, method, local=False):
     gs = method == "gs"
     repo = GS if gs else MINI
     env = training_env(gs)
@@ -68,3 +69,35 @@ def backend(scene, args, folder, ids, points, method, local=False):
             raise RuntimeError("Missing model")
         (folder / "trained").touch()
     return final
+
+
+def local_checkpoints(out, layout, iterations):
+    return [
+        out
+        / "locals"
+        / b["tag"]
+        / f"model/point_cloud/iteration_{iterations}/point_cloud.ply"
+        for b in layout["blocks"]
+    ]
+
+
+def train_local_models(scene, args, layout, cfg):
+    paths = []
+    for block in layout["blocks"]:
+        mask = in_block(scene.points["xyz"], layout, block, cfg.margin)
+        points = scene.points[mask]
+        if len(points) < 4:
+            raise ValueError("Insufficient points in " + block["tag"])
+        print("Training", block["tag"], len(points), flush=True)
+        paths.append(
+            train_backend(
+                scene,
+                args,
+                scene.out / "locals" / block["tag"],
+                block["train"],
+                points,
+                "mini",
+                local=True,
+            )
+        )
+    return paths

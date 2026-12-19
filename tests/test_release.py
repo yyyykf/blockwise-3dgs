@@ -7,10 +7,11 @@ import tempfile
 import struct
 import numpy as np
 from PIL import Image
-from blockwise.geometry.dataset import cameras, cloud
+from blockwise.data.colmap import read_cameras, read_cloud
+from blockwise.config import load_settings
 from run import parser
 from blockwise.presets import options
-from blockwise.geometry.partition import original_plan
+from blockwise.partitioning.assignment import build_spatial_partitions
 from prepare_scene import prepare
 
 
@@ -56,13 +57,16 @@ class ReleaseTest(unittest.TestCase):
         xyz = rng.uniform(-3, 3, (900, 3))
         s = SimpleNamespace(poses=p, train=list(range(110)), points={"xyz": xyz})
         args = SimpleNamespace(cell=1.5, budget=35, axes="xz")
-        result = original_plan(s, args)
+        result = build_spatial_partitions(s, args, load_settings().partition)
         perm = [0, 2, 1]
         p[:, 6:15] = p[:, 6:15].reshape(-1, 3, 3)[:, :, perm].reshape(-1, 9)
         s.points["xyz"] = xyz[:, perm]
         args.axes = "xy"
         self.assertEqual(result["axes"], [0, 2])
-        self.assertEqual(result["blocks"], original_plan(s, args)["blocks"])
+        self.assertEqual(
+            result["blocks"],
+            build_spatial_partitions(s, args, load_settings().partition)["blocks"],
+        )
 
     def test_prepare(self):
         with tempfile.TemporaryDirectory() as td:
@@ -86,13 +90,13 @@ class ReleaseTest(unittest.TestCase):
             Image.new("RGB", (35, 26)).save(d / "nested/img.jpg")
             out = d / "prepared"
             prepare(d, d, out, 4, 1)
-            name, _, p = cameras(out / "sparse/0")[0]
+            name, _, p = read_cameras(out / "sparse/0")[0]
             self.assertEqual(name, "nested/img.png")
             with Image.open(out / "images" / name) as im:
                 self.assertEqual(im.size, (9, 6))
             np.testing.assert_allclose(
                 p[:6], [9, 6, 21 * 9 / 35, 22 * 6 / 26, 4.5, 3.0]
             )
-            np.testing.assert_array_equal(cloud(out / "sparse/0"), cloud(d))
+            np.testing.assert_array_equal(read_cloud(out / "sparse/0"), read_cloud(d))
             with self.assertRaises(FileExistsError):
                 prepare(d, d, out, 4, 1)

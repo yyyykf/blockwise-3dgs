@@ -5,11 +5,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import struct
 from PIL import Image
-from blockwise.geometry.dataset import cameras, unpack
+from blockwise.data.colmap import read_cameras, unpack
 
 
 def prepare(sparse, rgb, out, divisor, workers):
-    rows = cameras(sparse)
+    rows = read_cameras(sparse)
     names = [Path(r[0]).with_suffix(".png").as_posix() for r in rows]
     if len(set(names)) != len(rows) or sorted(names) != names:
         raise ValueError("Conversion would change the sorted split or overwrite images")

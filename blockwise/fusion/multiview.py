@@ -4,21 +4,19 @@ import json
 import numpy as np
 from plyfile import PlyData, PlyElement
 import torch
-from blockwise.rendering import Views, load, PIPE
-from gaussian_renderer import render_simp
-from blockwise.pipeline import voxel
-from blockwise.geometry.partition import region
+from blockwise.rendering.views import Views
+from blockwise.rendering.backend import load_model, PIPE, render_simp
+from blockwise.utils.spatial import voxel
+from .filtering import select_candidates, filter_near_camera_gaussians
+from .deduplication import coordinates, rank_unique
+from blockwise.partitioning.grid import in_block
 
 
 def data(path):
     return PlyData.read(str(path))["vertex"].data
 
 
-def coords(arr):
-    return np.column_stack([arr[k] for k in "xyz"])
-
-
-def errmap(img, gt):
+def patch_errors(img, gt):
     err = (img.clamp(0, 1) - gt).abs().mean(0)
     return torch.nn.functional.avg_pool2d(err[None], 9, 4, 4, count_include_pad=False)[
         0
@@ -26,7 +24,7 @@ def errmap(img, gt):
 
 
 @torch.no_grad()
-def votes(view, s, model, b, native):
+def compute_multiview_support(view, s, model, b, native, cfg):
     x = model._xyz
     n = len(x)
     stats = x.new_zeros((5, n))
@@ -37,8 +35,10 @@ def votes(view, s, model, b, native):
         pkg = render_simp(cam, model, PIPE, view.bg)
         strength = pkg["accum_weights"].flatten()
         rad = pkg["radii"].flatten()
-        local = errmap(pkg["render"], gt)
-        index = torch.where((strength > 0.05) & (rad > 0) & (rad <= 36))[0]
+        local = patch_errors(pkg["render"], gt)
+        index = torch.where(
+            (strength > cfg.min_weight) & (rad > 0) & (rad <= cfg.max_radius)
+        )[0]
         mat = cam.full_proj_transform
         pos = x[index] @ mat[:3] + mat[3]
         uv = 0.5 * (pos[:, :2] / pos[:, 3:].clamp_min(0.01) + 1)
@@ -60,65 +60,52 @@ def votes(view, s, model, b, native):
 
 
 @torch.no_grad()
-def rescue(s, layout, paths, multiplier, camera_guard=False):
+def recover_multiview_details(s, layout, paths, cfg, multiplier, camera_guard=False):
     base = s.out
     prev = data(base / "core.ply")
     unit = layout["cell"] / 4
-    size = 0.018 * unit
-    occupied = np.unique(voxel(coords(prev), size))
+    size = cfg.dedup_voxel * unit
+    occupied = np.unique(voxel(coordinates(prev), size))
     view = Views(s)
-    model = load(base / "native.ply")
+    model = load_model(base / "native.ply")
     native = {}
     for i in s.train:
         pkg, gt = view.draw(model, i)
-        native[i] = errmap(pkg["render"], gt).half()
+        native[i] = patch_errors(pkg["render"], gt).half()
         del pkg, gt
     del model
     chunks = []
     scores = []
     outside = []
-    for b, path in zip(layout["blocks"], paths):
-        model = load(path)
-        n, win, gain, foreign, w = votes(view, s, model, b, native)
+    for b, path in zip(layout["blocks"], paths, strict=True):
+        model = load_model(path)
+        stats = compute_multiview_support(view, s, model, b, native, cfg)
         del model
         arr = data(path)
-        xyz = coords(arr)
+        xyz = coordinates(arr)
         # Include visible off-core and far points, limiting their projected radius.
-        ok = (n >= 4) & (arr["opacity"] > -1.7) & np.isfinite(gain)
-        ok &= (win >= 0.55 * n) & (gain > 0.04 * n)
-        ix = np.flatnonzero(ok)
-        ix = ix[~np.isin(voxel(xyz[ix], size), occupied)]
+        ix, score = select_candidates(stats, arr, xyz, size, occupied, cfg)
         chunks.append(arr[ix].copy())
-        outside.append(~region(xyz[ix], layout, b))
-        score = (
-            (gain[ix] / n[ix]) * 0.8
-            + 0.16 * np.log1p(n[ix])
-            + 0.07 * np.log1p(w[ix])
-            + 0.12 * (foreign[ix] > 0)
-        )
+        outside.append(~in_block(xyz[ix], layout, b))
         scores.append(score)
-        print("Eligible", b["tag"], len(ix), flush=True)
     cand = np.concatenate(chunks)
-    rank = np.argsort(-np.concatenate(scores), kind="stable")
-    keep = rank[
-        np.sort(np.unique(voxel(coords(cand)[rank], size), return_index=True)[1])
-    ]
-    cap = min(300000, len(prev)) * multiplier
+    keep = rank_unique(cand, np.concatenate(scores), size)
+    cap = min(cfg.extra_limit, len(prev)) * multiplier
     keep = keep[:cap]
     before = len(keep)
     if camera_guard and before:
-        from blockwise.training.guard import keep_extra
-
         centers = torch.stack([view.get(i)[0].camera_center for i in s.train])
         points = torch.as_tensor(
             s.points["xyz"].copy(), device=centers.device, dtype=centers.dtype
         )
         candidates = torch.as_tensor(
-            coords(cand[keep]), device=centers.device, dtype=centers.dtype
+            coordinates(cand[keep]), device=centers.device, dtype=centers.dtype
         )
-        keep = keep[keep_extra(points, centers, candidates).cpu().numpy()]
+        keep = keep[
+            filter_near_camera_gaussians(points, centers, candidates, cfg).cpu().numpy()
+        ]
     extra = cand[keep].copy()
-    extra["opacity"] -= 3.2
+    extra["opacity"] -= cfg.logit_reduction
     detail = np.concatenate([prev, extra])
     summary = dict(
         base=len(prev),

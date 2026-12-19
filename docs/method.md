@@ -1,6 +1,6 @@
 # Method and ablations
 
-[Project overview](README.md) · [Reproduction and data](RESULTS.md)
+[Project overview](../README.md) · [Reproduction and data](results.md)
 
 ## From registered views to one PLY
 
@@ -31,6 +31,23 @@ Mip-NeRF 360 scales the base schedule and split milestones by `max(1, 180 / trai
 - **Outdoor (`--preset outdoor`).** After polishing, multiply the seven degree-three spherical harmonic coefficients per channel by 0.75. Restore the contribution-weighted mean color lost across the training views in the DC coefficient. Points with no significant contribution receive only the attenuation.
 - **Indoor (`--preset indoor`).** After the dense stage, freeze geometry. Optimize appearance and opacity for ten passes against a constant background at one quarter of the sampled mean training RGB. Append 16,384 Gaussians on a distant sphere to approximate that background. This approximation can change dark or transparent regions.
 - **Opacity attenuation (experimental comparison).** Before fusion, reduce global opacity where local renders have a clear error advantage. Use the same weak-view list as the outdoor preset for the dense stage. This added 0.0009 dB on SmallCity and 0.0092 dB on the five outdoor Mip-NeRF 360 scenes. The extra pass and dependency on a separate outdoor run make it a poor default for these measured gains.
+
+## Configuration and checkpoints
+
+The [pipeline](../blockwise/pipeline.py) stages only training cameras for each local trainer. It writes `core.ply` before global training. The global model starts from the input point cloud and produces `fresh.ply` and `native.ply`. Only then can the recovery step compare the local models with the native render. It writes `detail.ply`, which combines the core and the recovered Gaussians. Fusion prunes the native model and appends that detail once. With feedback disabled, core extraction writes `detail.ply` directly. The last stage saves `final.ply` for both presets.
+
+- [default.json](../configs/default.json) defines partition thresholds, fusion limits, training settings, densification, background and the per-stage schedule. Each learning-rate and decay array follows XYZ, DC color, remaining SH coefficients, opacity, scale and rotation.
+- [outdoor.json](../configs/outdoor.json) and [indoor.json](../configs/indoor.json) define the preset switches. The CLI chooses these with `--kind` or `--preset`. The legacy preset names `s` and `q` remain valid. Manual fusion flags use the custom preset.
+- [mini.json](../configs/mini.json) holds the Mini-Splatting2 schedule. Local jobs use 18,000 iterations and set `warn_until_iter` to zero. The baseline keeps its original warm-up.
+
+To run a separate experiment, pass a partial JSON file with keys from `default.json`. For example, raise the recovery threshold from four to five supporting views.
+
+```bash
+printf '%s\n' '{"fusion":{"min_views":5}}' > five-views.json
+python run.py --scene data/site --out runs/five-views --config five-views.json
+```
+
+The loader rejects unknown keys. The run records the merged base settings in `settings.json` and the selected preset, profile, local schedule and camera split in `run.json`. Reuse the same effective options to resume. An older run without `settings.json` can resume with the original defaults. Use a separate output directory when changing settings.
 
 ## Development ablations
 
