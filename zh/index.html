@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blockwise 3DGS | 大场景三维高斯重建、分块训练与致密化</title>
+<meta name="description" content="如何用几千张照片训练 3DGS？了解大场景分块训练、相机可见性分配、高斯致密化间隔和跨块融合。拖动对比 SmallCity 上原始 3DGS、Mini-Splatting2 和 Blockwise 3DGS 的真实渲染结果。">
+<link rel="sitemap" type="application/xml" href="https://yyyykf.github.io/blockwise-3dgs/sitemap.xml">
+<link rel="canonical" href="https://yyyykf.github.io/blockwise-3dgs/zh/">
+<link rel="alternate" hreflang="en" href="https://yyyykf.github.io/blockwise-3dgs/">
+<link rel="alternate" hreflang="zh-Hans" href="https://yyyykf.github.io/blockwise-3dgs/zh/">
+<link rel="alternate" hreflang="x-default" href="https://yyyykf.github.io/blockwise-3dgs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blockwise 3DGS">
+<meta property="og:title" content="Blockwise 3DGS | 大场景三维高斯重建、分块训练与致密化">
+<meta property="og:description" content="如何用几千张照片训练 3DGS？了解大场景分块训练、相机可见性分配、高斯致密化间隔和跨块融合。拖动对比 SmallCity 上原始 3DGS、Mini-Splatting2 和 Blockwise 3DGS 的真实渲染结果。">
+<meta property="og:url" content="https://yyyykf.github.io/blockwise-3dgs/zh/">
+<meta property="og:image" content="https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png">
+<meta property="og:image:alt" content="Blockwise 3DGS 渲染的 SmallCity 街道">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fafaf8">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Blockwise 3DGS", "description": "如何用几千张照片训练 3DGS？了解大场景分块训练、相机可见性分配、高斯致密化间隔和跨块融合。拖动对比 SmallCity 上原始 3DGS、Mini-Splatting2 和 Blockwise 3DGS 的真实渲染结果。", "url": "https://yyyykf.github.io/blockwise-3dgs/zh/", "inLanguage": "zh-Hans", "codeRepository": "https://github.com/yyyykf/blockwise-3dgs", "programmingLanguage": ["Python", "CUDA"], "image": "https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png"}</script>
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<script defer src="../site.js"></script>
+</head>
+<body>
+<header><div class="bar wrap">
+<a class="wordmark" href="./"><img src="../mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
+<nav aria-label="页面导航"><a href="#compare">渲染对比</a><a href="#method">方法</a><a href="#results">实验结果</a><a href="#start">快速开始</a></nav>
+<div class="tools"><div class="language"><a lang="en" hreflang="en" href="../">EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="../zh/" aria-current="page">中文</a></div>
+<a class="github" href="https://github.com/yyyykf/blockwise-3dgs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg>GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></header>
+<main>
+<div class="intro">
+<canvas aria-hidden="true" id="city"></canvas>
+<h1>Blockwise <span>3DGS</span></h1>
+<p><span>用数千张照片分块训练，</span><span>重建一个完整的 3D 高斯场景</span></p>
+</div>
+<section id="compare" class="wrap comparison" aria-label="SmallCity 渲染对比">
+<div id="viewer">
+<div class="frame">
+<img class="render" id="right" width="1024" height="690" src="../images/pass4_0461-blockwise.png" fetchpriority="high" alt="Blockwise 3DGS · SmallCity · 路边车辆">
+<img class="render" id="left" width="1024" height="690" src="../images/pass4_0461-3dgs.png" fetchpriority="high" alt="原始 3DGS · SmallCity · 路边车辆">
+<div class="seam"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span></div>
+<input class="slider" type="range" min="0" max="100" value="50" aria-label="拖动分隔线对比渲染图">
+<label class="tag base"><span id="baseline">原始 3DGS</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m6 9 6 6 6-6"/></svg><select aria-label="选择对比方法"><option value="3dgs">原始 3DGS</option><option value="mini">Mini-Splatting2</option></select><span id="orig-score">21.02 dB</span></label>
+<div class="tag ours"><i></i>Blockwise 3DGS<span id="our-score">26.95 dB</span></div>
+<div class="camera"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg>SmallCity <span>/</span> <b>pass4_0461</b></div>
+<button id="expand" aria-label="查看完整画幅"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+</div>
+</div>
+<dialog aria-label="完整画幅对比"></dialog>
+<div class="thumbs"><a class="thumb" href="#pass4_0461" data-id="pass4_0461" data-original="21.01593824345383" data-mini="21.72717561314947" data-ours="26.950814939748685" data-caption="对比右下方白车的后视镜、车轮和路面纹理。" aria-current="true">
+          <img width="1024" height="690" src="../images/pass4_0461-blockwise.png" alt="SmallCity · 路边车辆 · Blockwise 3DGS" fetchpriority="low">
+          <span>路边车辆<small>+5.93 dB</small></span></a><a class="thumb" href="#pass1_0984" data-id="pass1_0984" data-original="21.65274788041687" data-mini="22.222239510586302" data-ours="28.706257193203847" data-caption="注意车库墙上的小字和前挡风玻璃的反光。" aria-current="false">
+          <img width="1024" height="690" src="../images/pass1_0984-blockwise.png" alt="SmallCity · 临街店面 · Blockwise 3DGS" fetchpriority="low">
+          <span>临街店面<small>+7.05 dB</small></span></a><a class="thumb" href="#pass2_0189" data-id="pass2_0189" data-original="24.320486810322596" data-mini="22.63430497014403" data-ours="25.065092982513914" data-caption="这张图的提升较小，可以对比斑马线边缘和踏板车。" aria-current="false">
+          <img width="1024" height="690" src="../images/pass2_0189-blockwise.png" alt="SmallCity · 人行横道 · Blockwise 3DGS" fetchpriority="low">
+          <span>人行横道<small>+0.74 dB</small></span></a><a class="thumb" href="#pass4_0991" data-id="pass4_0991" data-original="14.754778521799246" data-mini="12.51751293589557" data-ours="8.192441888930102" data-caption="暗斑遮挡了街道。与原始 3DGS 相比，这是 SmallCity 中 PSNR 退化最明显的视角。" aria-current="false">
+          <img width="1024" height="690" src="../images/pass4_0991-blockwise.png" alt="SmallCity · 失败案例 · Blockwise 3DGS" fetchpriority="low">
+          <span>失败案例<small>-6.56 dB</small></span></a></div>
+<div class="caption"><p aria-live="polite" id="caption">对比右下方白车的后视镜、车轮和路面纹理。</p>
+<span>全图 PSNR · <a id="before" href="../images/pass4_0461-3dgs.png">左图 PNG</a> / <a id="after" href="../images/pass4_0461-blockwise.png">右图 PNG</a></span></div>
+<noscript><p>开启 JavaScript 使用滑块，或直接查看 <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.zh-CN.md">README</a>.</p></noscript>
+</section>
+<section id="method" class="wrap section">
+<p class="overline">01 / 方法</p>
+<h2>大场景 3DGS 分块训练如何实现？</h2>
+<p class="lead">用 5,000 张照片训练 30,000 步，平均每张照片只参与 6 次更新。我们让局部模型集中训练有重叠的视角，再用所有训练相机找回跨越分块边界的细节。</p>
+<div class="steps">
+<article><canvas width="630" height="240" aria-hidden="true"></canvas><h3>按可见性分配相机</h3>
+<p>把初始点云投影到 COLMAP 相机。每张照片有一个主块，也能为相邻块提供重叠视角。每个局部任务最多使用 150 张图，用 Mini-Splatting2 训练 18,000 步。</p></article>
+<article><canvas width="630" height="240" aria-hidden="true"></canvas><h3>按相机遍历轮次致密化</h3>
+<p>全局模型在每个基础轮次遍历所有训练相机。在指定轮次内累积屏幕空间梯度，轮末再分裂满足条件的高斯。照片越多，两次分裂之间的步数就越多。</p></article>
+<article><canvas width="630" height="240" aria-hidden="true"></canvas><h3>跨块融合成一个模型</h3>
+<p>将局部和全局渲染分别与同一张训练照片比较，找回在多个视角下误差更低的细节。去重并过滤相机附近的漂浮物，联合优化后输出一个标准 3DGS PLY。</p></article>
+</div>
+<details><summary>5,000 张照片训练 3DGS，致密化间隔怎么设？<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p>原始 3DGS 的 <code>densification_interval</code> 按迭代步数计算。本项目在全局模型的 <code>fresh</code> 阶段默认用 <code>split_after</code> 指定第 3、6、10 轮。如果扣除测试集后有 5,000 张训练图，对应本阶段内第 15,000、30,000、50,000 步。是否实际分裂还要看有效观测次数、不透明度、高斯尺度和点数上限。 <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/configs/default.json">查看默认配置 ↗</a></p></details>
+<details><summary>分块训练后，怎样减少边界缺失和漂浮物？<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p>一辆车可能横跨两个网格。局部训练时，每侧额外保留 1.25 倍网格边长的保护区。如果局部模型在多张训练图的对应区域比全局模型更接近原图，就有机会保留网格外的细节。这个筛选过程只使用训练视角。 <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/method.md">方法与消融实验 ↗</a></p></details>
+</section>
+<section id="results" class="wrap section">
+<p class="overline">02 / 实验结果</p>
+<h2>未参与训练的视角，效果如何？</h2>
+<div class="numbers">
+<div><strong>+2.224 <small>dB</small></strong>SmallCity 平均 PSNR 提升</div>
+<div><strong>693 <small>/ 728</small></strong>SmallCity 中效果提升的视角数</div>
+<div><strong>+0.467 <small>dB</small></strong>Mip-NeRF 360 平均 PSNR 提升</div>
+</div>
+<div class="tablebox"><table>
+<caption>平均 PSNR，单位 dB，越高越好</caption>
+<thead><tr><th>数据集</th><th>3DGS</th><th>Mini-Splatting2</th><th>Blockwise 3DGS</th></tr></thead>
+<tbody><tr><th scope="row">SmallCity</th><td>21.080</td><td>20.758</td><td>23.304</td></tr>
+<tr><th scope="row">Mip-NeRF 360 · 室外</th><td>24.700</td><td>24.652</td><td>24.898</td></tr>
+<tr><th scope="row">Mip-NeRF 360 · 室内</th><td>31.130</td><td>30.742</td><td>31.935</td></tr>
+<tr><th scope="row">Mip-NeRF 360 · 全部</th><td>27.558</td><td>27.359</td><td>28.026</td></tr></tbody></table></div>
+<p>增益均以原始 3DGS 为基准。Mip-NeRF 360 取 9 个场景的等权平均。SmallCity 评测包含照片中的黑色遮罩区域，有 5 个视角下降超过 3 dB，其中降幅最大的是 <a href="#pass4_0991">pass4_0991 (−6.56 dB)</a>。</p>
+<p>各方法的训练预算不同。在 SmallCity 上，Blockwise 3DGS 约有 1,130 万个高斯点，累计任务用时 20.36 小时。原始 3DGS 约有 154 万个高斯点，累计任务用时 0.65 小时。累计用时包含 CPU 任务，不等于实际等待时间。</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/results.md">完整评测 ↗</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/results/views.csv">逐视角数据 ↗</a></div>
+</section>
+<section id="start" class="wrap section">
+<p class="overline">03 / 快速开始</p>
+<h2>重建自己的场景</h2>
+<p>准备 Linux、NVIDIA GPU、CUDA Toolkit 12.6、兼容的 C++ 编译器和 Conda。仓库已经包含训练器和 CUDA 扩展。</p>
+<div class="shell"><pre><code>git clone https://github.com/yyyykf/blockwise-3dgs.git
+cd blockwise-3dgs
+conda env create -f environment.yml
+conda activate blockwise-3dgs
+bash scripts/setup.sh</code></pre><button aria-label="复制命令"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>复制</span></button></div>
+<p>把去畸变照片放入 <code>data/site/images</code>，完成配准的 COLMAP 模型放入 <code>data/site/sparse/0</code>。先在 CPU 上检查自动分块，再训练和评测。</p>
+<div class="shell"><pre><code>python run.py --scene data/site --out runs/site --cell 0 --plan-only
+python run.py --scene data/site --out runs/site --cell 0</code></pre><button aria-label="复制命令"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>复制</span></button></div>
+<p>用支持三阶球谐的 3DGS 查看器打开 <code>runs/site/final.ply</code>。</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.zh-CN.md">中文使用指南 ↗</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/setup.md">GPU 配置 ↗</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/references.bib">BibTeX ↗</a></div>
+</section>
+</main>
+<footer><div class="wrap"><p>本项目基于 <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> 和 <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>。 内置的 3DGS 代码仅限非商业研究和评测。</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/THIRD_PARTY.md">许可</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md#references">参考文献</a><a href="https://github.com/yyyykf/blockwise-3dgs">GitHub ↗</a></div></div></footer>
+</body></html>

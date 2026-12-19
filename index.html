@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blockwise 3DGS | Large-scale 3D Gaussian Splatting &amp; Densification</title>
+<meta name="description" content="Learn how blockwise training and Gaussian densification scale to thousands of COLMAP photos. Compare 3DGS and Mini-Splatting2 renders on SmallCity.">
+<link rel="sitemap" type="application/xml" href="https://yyyykf.github.io/blockwise-3dgs/sitemap.xml">
+<link rel="canonical" href="https://yyyykf.github.io/blockwise-3dgs/">
+<link rel="alternate" hreflang="en" href="https://yyyykf.github.io/blockwise-3dgs/">
+<link rel="alternate" hreflang="zh-Hans" href="https://yyyykf.github.io/blockwise-3dgs/zh/">
+<link rel="alternate" hreflang="x-default" href="https://yyyykf.github.io/blockwise-3dgs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blockwise 3DGS">
+<meta property="og:title" content="Blockwise 3DGS | Large-scale 3D Gaussian Splatting &amp; Densification">
+<meta property="og:description" content="Learn how blockwise training and Gaussian densification scale to thousands of COLMAP photos. Compare 3DGS and Mini-Splatting2 renders on SmallCity.">
+<meta property="og:url" content="https://yyyykf.github.io/blockwise-3dgs/">
+<meta property="og:image" content="https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png">
+<meta property="og:image:alt" content="SmallCity street rendered by Blockwise 3DGS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fafaf8">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Blockwise 3DGS", "description": "Learn how blockwise training and Gaussian densification scale to thousands of COLMAP photos. Compare 3DGS and Mini-Splatting2 renders on SmallCity.", "url": "https://yyyykf.github.io/blockwise-3dgs/", "inLanguage": "en", "codeRepository": "https://github.com/yyyykf/blockwise-3dgs", "programmingLanguage": ["Python", "CUDA"], "image": "https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png"}</script>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./site.css">
+<script defer src="./site.js"></script>
+</head>
+<body>
+<header><div class="bar wrap">
+<a class="wordmark" href="./"><img src="./mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
+<nav aria-label="Section navigation"><a href="#compare">Compare</a><a href="#method">Method</a><a href="#results">Results</a><a href="#start">Quick start</a></nav>
+<div class="tools"><div class="language"><a lang="en" hreflang="en" href="./" aria-current="page">EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="./zh/">中文</a></div>
+<a class="github" href="https://github.com/yyyykf/blockwise-3dgs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg>GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></header>
+<main>
+<div class="intro">
+<canvas aria-hidden="true" id="city"></canvas>
+<h1>Blockwise <span>3DGS</span></h1>
+<p>Large-scale 3D Gaussian Splatting from thousands of photos</p>
+</div>
+<section id="compare" class="wrap comparison" aria-label="Interactive SmallCity render comparisons">
+<div id="viewer">
+<div class="frame">
+<img class="render" id="right" width="1024" height="690" src="./images/pass4_0461-blockwise.png" fetchpriority="high" alt="Blockwise 3DGS · SmallCity · Parked cars">
+<img class="render" id="left" width="1024" height="690" src="./images/pass4_0461-3dgs.png" fetchpriority="high" alt="Original 3DGS · SmallCity · Parked cars">
+<div class="seam"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span></div>
+<input class="slider" type="range" min="0" max="100" value="50" aria-label="Drag to compare renders">
+<label class="tag base"><span id="baseline">Original 3DGS</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m6 9 6 6 6-6"/></svg><select aria-label="Comparison baseline"><option value="3dgs">Original 3DGS</option><option value="mini">Mini-Splatting2</option></select><span id="orig-score">21.02 dB</span></label>
+<div class="tag ours"><i></i>Blockwise 3DGS<span id="our-score">26.95 dB</span></div>
+<div class="camera"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg>SmallCity <span>/</span> <b>pass4_0461</b></div>
+<button id="expand" aria-label="Show full frame"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+</div>
+</div>
+<dialog aria-label="Full-frame comparison"></dialog>
+<div class="thumbs"><a class="thumb" href="#pass4_0461" data-id="pass4_0461" data-original="21.01593824345383" data-mini="21.72717561314947" data-ours="26.950814939748685" data-caption="Compare the white car’s mirror, wheel and the texture of the road." aria-current="true">
+          <img width="1024" height="690" src="./images/pass4_0461-blockwise.png" alt="SmallCity · Parked cars · Blockwise 3DGS" fetchpriority="low">
+          <span>Parked cars<small>+5.93 dB</small></span></a><a class="thumb" href="#pass1_0984" data-id="pass1_0984" data-original="21.65274788041687" data-mini="22.222239510586302" data-ours="28.706257193203847" data-caption="Look at the garage lettering and the reflections in the windshield." aria-current="false">
+          <img width="1024" height="690" src="./images/pass1_0984-blockwise.png" alt="SmallCity · Storefront · Blockwise 3DGS" fetchpriority="low">
+          <span>Storefront<small>+7.05 dB</small></span></a><a class="thumb" href="#pass2_0189" data-id="pass2_0189" data-original="24.320486810322596" data-mini="22.63430497014403" data-ours="25.065092982513914" data-caption="The gain is smaller here. Look at the painted stripes and the scooter." aria-current="false">
+          <img width="1024" height="690" src="./images/pass2_0189-blockwise.png" alt="SmallCity · Crosswalk · Blockwise 3DGS" fetchpriority="low">
+          <span>Crosswalk<small>+0.74 dB</small></span></a><a class="thumb" href="#pass4_0991" data-id="pass4_0991" data-original="14.754778521799246" data-mini="12.51751293589557" data-ours="8.192441888930102" data-caption="A dark artifact obscures the street. This was the largest drop vs. original 3DGS on SmallCity." aria-current="false">
+          <img width="1024" height="690" src="./images/pass4_0991-blockwise.png" alt="SmallCity · Failure case · Blockwise 3DGS" fetchpriority="low">
+          <span>Failure case<small>-6.56 dB</small></span></a></div>
+<div class="caption"><p aria-live="polite" id="caption">Compare the white car’s mirror, wheel and the texture of the road.</p>
+<span>Full-frame PSNR · <a id="before" href="./images/pass4_0461-3dgs.png">Left PNG</a> / <a id="after" href="./images/pass4_0461-blockwise.png">Right PNG</a></span></div>
+<noscript><p>Enable JavaScript for the slider, or browse the full comparisons in the <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md">README</a>.</p></noscript>
+</section>
+<section id="method" class="wrap section">
+<p class="overline">01 / Method</p>
+<h2>How blockwise training works</h2>
+<p class="lead">With 30,000 training steps and 5,000 photos, each photo gets just six updates on average. We train local models on overlapping sets of views, then use all training cameras to recover details across block boundaries.</p>
+<div class="steps">
+<article><canvas width="630" height="240" aria-hidden="true"></canvas><h3>Partition by visibility</h3>
+<p>Project the initial point cloud into COLMAP cameras. Each photo has a primary block and can support neighboring blocks. Local Mini-Splatting2 jobs train on up to 150 images for 18,000 steps.</p></article>
+<article><canvas width="630" height="240" aria-hidden="true"></canvas><h3>Densify by camera coverage</h3>
+<p>A global model visits every training camera once per base pass. On selected passes, it accumulates projected gradients across the views before splitting eligible Gaussians.</p></article>
+<article><canvas width="630" height="240" aria-hidden="true"></canvas><h3>Fuse into one model</h3>
+<p>Compare local and global renders against the same training photos. Recover details that win across views, filter duplicates and near-camera floaters, then refine one standard 3DGS PLY.</p></article>
+</div>
+<details><summary>How do I set the 3DGS densification interval for 5,000 photos?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p>Original 3DGS specifies <code>densification_interval</code> in steps. In Blockwise 3DGS, the default global <code>fresh</code> stage uses <code>split_after</code> at passes 3, 6 and 10. With 5,000 training views after the holdout, those are steps 15,000, 30,000 and 50,000 in that stage. Splits still depend on visibility, opacity, scale and the point budget. <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/configs/default.json">Default schedule ↗</a></p></details>
+<details><summary>How do overlapping blocks avoid cutting off objects?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p>A car can cross a cell boundary. Each local job includes a margin of 1.25 cell widths on each side. A Gaussian outside the cell can still contribute if its local patch consistently fits the photos better than the global render. This check uses training views only. <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/method.md">Method and ablations ↗</a></p></details>
+</section>
+<section id="results" class="wrap section">
+<p class="overline">02 / Results</p>
+<h2>Held-out view quality</h2>
+<div class="numbers">
+<div><strong>+2.224 <small>dB</small></strong>Mean PSNR gain on SmallCity</div>
+<div><strong>693 <small>/ 728</small></strong>SmallCity views improved</div>
+<div><strong>+0.467 <small>dB</small></strong>Mean PSNR gain on Mip-NeRF 360</div>
+</div>
+<div class="tablebox"><table>
+<caption>Average PSNR in dB · Higher is better</caption>
+<thead><tr><th>Dataset</th><th>3DGS</th><th>Mini-Splatting2</th><th>Blockwise 3DGS</th></tr></thead>
+<tbody><tr><th scope="row">SmallCity</th><td>21.080</td><td>20.758</td><td>23.304</td></tr>
+<tr><th scope="row">Mip-NeRF 360 · Outdoor</th><td>24.700</td><td>24.652</td><td>24.898</td></tr>
+<tr><th scope="row">Mip-NeRF 360 · Indoor</th><td>31.130</td><td>30.742</td><td>31.935</td></tr>
+<tr><th scope="row">Mip-NeRF 360 · All</th><td>27.558</td><td>27.359</td><td>28.026</td></tr></tbody></table></div>
+<p>Gains are relative to original 3DGS. Mip-NeRF 360 averages nine scenes equally. On SmallCity the full-frame scores include blacked-out regions. Five views lost more than 3 dB, including <a href="#pass4_0991">pass4_0991 (−6.56 dB)</a>.</p>
+<p>The training budgets differ. On SmallCity, Blockwise 3DGS used 11.30 million Gaussians and 20.36 cumulative task hours, compared with 1.54 million and 0.65 hours for 3DGS. Task time includes CPU work and does not measure wall-clock time.</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/results.md">Full benchmarks ↗</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/results/views.csv">Per-view scores ↗</a></div>
+</section>
+<section id="start" class="wrap section">
+<p class="overline">03 / Quick start</p>
+<h2>Reconstruct your own scene</h2>
+<p>Start on Linux with an NVIDIA GPU, CUDA Toolkit 12.6, a compatible C++ compiler and Conda. The repository includes both trainers and the CUDA extensions.</p>
+<div class="shell"><pre><code>git clone https://github.com/yyyykf/blockwise-3dgs.git
+cd blockwise-3dgs
+conda env create -f environment.yml
+conda activate blockwise-3dgs
+bash scripts/setup.sh</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<p>Place undistorted images in <code>data/site/images</code> and the registered COLMAP model in <code>data/site/sparse/0</code>. Preview the automatic grid on CPU, then train and evaluate.</p>
+<div class="shell"><pre><code>python run.py --scene data/site --out runs/site --cell 0 --plan-only
+python run.py --scene data/site --out runs/site --cell 0</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<p>Open <code>runs/site/final.ply</code> in a 3DGS viewer that supports degree-three spherical harmonics.</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md">Read the guide ↗</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/setup.md">GPU setup ↗</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/references.bib">BibTeX ↗</a></div>
+</section>
+</main>
+<footer><div class="wrap"><p>Built on <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> and <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>. Bundled 3DGS code is for non-commercial research and evaluation.</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/THIRD_PARTY.md">Licenses</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md#references">References</a><a href="https://github.com/yyyykf/blockwise-3dgs">GitHub ↗</a></div></div></footer>
+</body></html>
