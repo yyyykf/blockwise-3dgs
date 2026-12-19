@@ -6,4 +6,3 @@ tqdm==4.67.1
 setuptools==80.9.0
 ninja>=1.11,<2
 wheel
-packaging>=23
