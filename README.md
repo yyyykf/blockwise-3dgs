@@ -1,20 +1,35 @@
 # Blockwise 3DGS · Large-scale Gaussian splatting from thousands of photos
 
-**Blockwise 3DGS** trains overlapping blocks with [Mini-Splatting2](https://arxiv.org/abs/2411.12788v1) and exports a single degree-3 3D Gaussian Splatting PLY. **Multi-view detail recovery** compares local and global renders across training views. When a local model consistently captures a detail better, the pipeline can keep it even outside the block boundary. A standard 3DGS viewer can render the entire scene directly.
+## Why do more photos still give you blurry renders?
 
-[Setup](SETUP.md) · [Benchmark results](RESULTS.md) · [Reproduction commands](RESULTS.md#reproduce-the-runs) · [Per-view scores](results/views.csv) · [References](#references) · [BibTeX](references.bib)
+You photographed an entire street, registered thousands of images in COLMAP and ran the original 3DGS code. The buildings look good from some angles, but nearby cars blur into the road. **Are 30,000 training steps enough? How often should you densify when your capture grows from one building to a whole neighborhood?**
 
-On **SmallCity**, **Blockwise 3DGS** reached **23.304 dB** across 728 held-out views, up **2.224 dB** from original 3DGS. It improved 693 views. The model uses 11.30 million Gaussians versus 1.54 million for 3DGS and requires substantially more training. The comparison measures reconstruction quality under different compute budgets.
+At one image per step, 30,000 steps give each of 100 training photos about **300 visits** on average. With 5,094 training photos on SmallCity, that drops to **about six**. If you densify every 100 steps, at most 100 of those 5,094 photos can contribute between two splits. An entire storefront may go unseen.
 
-![SmallCity PSNR change across all 728 test views, sorted from worst to best](results/smallcity.svg)
+**Blockwise 3DGS** gives each part of the scene a smaller set of overlapping views, schedules global densification by full passes through the photos, and exports **one standard 3DGS PLY**. You choose the spatial scale and a local image budget. The training schedule follows from the plan.
 
-## Why train by block?
+| Original 3DGS | Blockwise 3DGS |
+| :---: | :---: |
+| [<img src="results/smallcity/pass4_0461-3dgs.png" alt="White car at the curb rendered by 3DGS" width="440">](results/smallcity/pass4_0461-3dgs.png) | [<img src="results/smallcity/pass4_0461-blockwise.png" alt="White car at the curb rendered by Blockwise 3DGS" width="440">](results/smallcity/pass4_0461-blockwise.png) |
+| 21.02 dB | 26.95 dB |
 
-At one photo per step, 30,000 updates give each of 100 photos about 300 visits. With 5,094 training photos, that falls to about six. A surface visible in a few photos may receive little supervision between densification events.
+**SmallCity · `pass4_0461` · +5.93 dB PSNR.** Compare the side mirror, front wheel and pavement in the lower right. This is a selected held-out view. The mean gain over all 728 views was **+2.224 dB**, with more training and a larger model. [More comparisons and a failure case](#smallcity-render-comparisons)
 
-Local training gives those surfaces more updates. A strict spatial crop can then discard a sharp car or façade just outside the block. Keeping every local Gaussian can introduce overlapping geometry and dark foreground artifacts. We use the training photos to decide which details merit a second pass in the global model.
+[Method](#how-it-works) · [Quick start](#how-to-use-it) · [Results](#benchmark-results) · [References](#references) · [BibTeX](references.bib)
 
-## Quick start
+## How it works
+
+1. **Group photos by what they see.** Project the initial point cloud into each training camera. Combine visible coverage with camera position to assign a primary block and add overlapping views. When a cell exceeds the default 150-photo budget, split the work into more jobs. Every training photo keeps a primary assignment.
+2. **Train each block with context.** Each [Mini-Splatting2](https://arxiv.org/abs/2411.12788v1) job runs for 18,000 steps with a margin of 1.25 cell widths on each side. A full 150-photo job gets about 120 updates per photo on average.
+3. **Schedule global splits by camera coverage.** A separate model trains on the whole scene. Each base pass visits every training view in shuffled order. In the first stage of the full schedule, the model collects gradients during passes 3, 6 and 10 and can split Gaussians at the end of each of those passes. Larger photo sets therefore get more steps between splits.
+4. **Multi-view detail recovery.** A hard crop can cut off a car that one block reconstructed well. Keeping everything can introduce floaters. We compare local and global renders against patches in the training photos. A Gaussian outside its block can survive if the local model consistently fits those patches better across views. We remove duplicates and reject extra points too close to training cameras.
+5. **Refine one scene.** Merge the selected Gaussians at reduced opacity, refine the combined model and revisit weak training views. The exported PLY works in a standard viewer without switching blocks at render time.
+
+The **outdoor** preset finishes with a low-rate refinement stage and attenuates degree-three spherical harmonics while preserving mean training-view color. The **indoor** preset fits appearance with a fixed background shell. See the [training schedule and ablations](GUARD_RESULTS.md) and [preset definitions](presets.py).
+
+## How to use it
+
+### 1. Install the planning tools
 
 Use Linux and Python 3.10 or newer. The split and planning steps run on CPU. Training and evaluation require NVIDIA CUDA, PyTorch and the extensions in [SETUP.md](SETUP.md).
 
@@ -25,6 +40,8 @@ python -m pip install numpy plyfile 'Pillow>=9.1'
 python -m unittest -v
 python verify_results.py
 ```
+
+### 2. Prepare your photos and camera poses
 
 Supply an undistorted, registered COLMAP scene. Image paths must match the relative names in the camera model.
 
@@ -39,36 +56,29 @@ data/site/
 
 Use PINHOLE or SIMPLE_PINHOLE cameras with approximately centered principal points. Initial points can also come from `points3D.ply` or `--ply cloud.ply` with XYZ and 8-bit RGB in the same world coordinate system as the camera poses. Camera assignment uses geometry and poses. It requires neither observation tracks nor external depth maps.
 
+### 3. Inspect the blocks, then train
+
+For a Z-up scene measured in meters, start with a 4 × 4 m grid. The first command prints the primary and total image counts for each job. Check the assignments in `scene.json` before committing GPU time.
+
 ```bash
-# Inspect the split and spatial plan before training.
+# Plan on CPU.
 python run.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8 --plan-only
 
-# After GPU setup, run the same configuration.
+# After GPU setup, train and evaluate using the same plan.
 python run.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8
 ```
 
-Open **`runs/site/final.ply`** in a 3DGS viewer. The run also writes the resolved settings and split to `run.json`, camera assignments to `scene.json`, recovery counts to `extra.json`, and held-out scores to `metrics.json`. Use a fresh directory for a different configuration. Repeating a command reuses completed stages.
+Open **`runs/site/final.ply`** in a 3DGS viewer that supports degree-3 spherical harmonics. The run also writes the resolved settings and split to `run.json`, camera assignments to `scene.json`, recovery counts to `extra.json`, and held-out scores to `metrics.json`. Use a fresh directory for a different configuration. Repeating a command reuses completed stages.
 
 | Option | How to choose |
 |---|---|
-| `--cell 4` | Width in scene units. Four units correspond to four meters only for metric coordinates. |
+| `--cell 4` | Width in scene units. Four units mean four meters only for metric coordinates. If scale is unknown, try `--cell 0` to estimate the grid plane and width from camera positions. |
 | `--axes xy` | Grid plane. Use `xz` for a Y-up scene or `yz` for an X-up scene. The third dimension stays continuous. |
 | `--budget 150` | Maximum training images per local job. Busy cells split into multiple jobs. Every training image retains a primary assignment. |
 | `--hold 8` | Hold out every eighth sorted photo starting at index zero. Use `--hold 0` for an all-photo reconstruction without test metrics. |
 | `--kind outdoor` | Selects the outdoor preset by default. Use `--kind indoor` for the indoor preset. |
 
-## How Blockwise 3DGS builds one model
-
-1. **Assign cameras.** Project a sample of the initial cloud into a coarse depth buffer. Combine visible coverage with camera proximity. Add overlapping support views up to the job budget.
-2. **Train local and global models.** Each local Mini-Splatting2 job runs for 18,000 steps with a margin of 1.25 cell widths on each side. A global model learns the full scene over complete passes through the training images.
-3. **Multi-view detail recovery.** Keep compact, geometrically supported core points. Render each local model against all training views and compare local patch errors with the global model. Keep additional points supported across views, remove duplicates and filter candidates too close to training cameras.
-4. **Fuse and refine.** Insert local detail at reduced opacity. Train one model jointly, revisit weak training views and finish with low-rate refinement. Attenuate the third spherical harmonic band while compensating the mean color observed by training cameras.
-
-**Outdoor** uses the full sequence above. **Indoor** shares the same detail recovery and camera protection, then fits appearance against a fixed background shell in place of the outdoor polishing step. The default `--preset auto` follows the scene kind.
-
-We also tested reducing global opacity before fusion wherever local renders were more accurate. The mean gain on SmallCity was 0.0009 dB, so we kept this extra step as an [ablation](GUARD_RESULTS.md#preset-choice). See [preset definitions](presets.py) for the released settings.
-
-## Results at a glance
+## Benchmark results
 
 | Dataset | Original 3DGS | Mini-Splatting2 | Blockwise 3DGS | Protocol |
 |---|---:|---:|---:|---|
@@ -79,6 +89,43 @@ We also tested reducing global opacity before fusion wherever local renders were
 | Uni10K | 21.939 | 20.385 | Pending | 1,258 test views |
 
 All values are PSNR in dB. The Mip-NeRF 360 rows overlap. These datasets informed development. See [full results](RESULTS.md) for SSIM, VGG LPIPS, per-scene regressions and compute costs.
+
+### SmallCity render comparisons
+
+On SmallCity, Blockwise 3DGS improved PSNR on **693 of 728** held-out views. It used **11.30 million** Gaussians versus **1.54 million** for original 3DGS. The methods used different [training budgets](RESULTS.md#resources-and-scope).
+
+![SmallCity PSNR change across all 728 test views, sorted from worst to best](results/smallcity.svg)
+
+The examples below use the same held-out camera across all three methods. Click any render to open the original 1024 × 690 PNG. Scores are full-frame PSNR and include blacked-out regions in the source photos.
+
+#### Storefront · `pass1_0984` · +7.05 dB
+
+| Original 3DGS | Mini-Splatting2 | Blockwise 3DGS |
+| :---: | :---: | :---: |
+| [<img src="results/smallcity/pass1_0984-3dgs.png" alt="Storefront and parked cars rendered by 3DGS" width="288">](results/smallcity/pass1_0984-3dgs.png) | [<img src="results/smallcity/pass1_0984-mini.png" alt="Storefront and parked cars rendered by Mini-Splatting2" width="288">](results/smallcity/pass1_0984-mini.png) | [<img src="results/smallcity/pass1_0984-blockwise.png" alt="Storefront and parked cars rendered by Blockwise 3DGS" width="288">](results/smallcity/pass1_0984-blockwise.png) |
+| 21.65 dB | 22.22 dB | 28.71 dB |
+
+Look at the garage lettering and the windshield of the dark car at the bottom right.
+
+#### Crosswalk · `pass2_0189` · +0.74 dB
+
+| Original 3DGS | Mini-Splatting2 | Blockwise 3DGS |
+| :---: | :---: | :---: |
+| [<img src="results/smallcity/pass2_0189-3dgs.png" alt="Crosswalk and scooter rendered by 3DGS" width="288">](results/smallcity/pass2_0189-3dgs.png) | [<img src="results/smallcity/pass2_0189-mini.png" alt="Crosswalk and scooter rendered by Mini-Splatting2" width="288">](results/smallcity/pass2_0189-mini.png) | [<img src="results/smallcity/pass2_0189-blockwise.png" alt="Crosswalk and scooter rendered by Blockwise 3DGS" width="288">](results/smallcity/pass2_0189-blockwise.png) |
+| 24.32 dB | 22.63 dB | 25.07 dB |
+
+The PSNR gain is smaller here. Compare the asphalt texture, the painted stripes and the scooter at the right edge.
+
+#### Failure case · `pass4_0991` · −6.56 dB
+
+| Original 3DGS | Mini-Splatting2 | Blockwise 3DGS |
+| :---: | :---: | :---: |
+| [<img src="results/smallcity/pass4_0991-3dgs.png" alt="Street with a dark foreground artifact rendered by 3DGS" width="288">](results/smallcity/pass4_0991-3dgs.png) | [<img src="results/smallcity/pass4_0991-mini.png" alt="Street with a dark foreground artifact rendered by Mini-Splatting2" width="288">](results/smallcity/pass4_0991-mini.png) | [<img src="results/smallcity/pass4_0991-blockwise.png" alt="Street with a dark foreground artifact rendered by Blockwise 3DGS" width="288">](results/smallcity/pass4_0991-blockwise.png) |
+| 14.75 dB | 12.52 dB | 8.19 dB |
+
+A dark foreground artifact obscures much of the building and road. This was the largest drop on SmallCity. Five views lost more than 3 dB. See the [mask sensitivity analysis](RESULTS.md#smallcity) and [all per-view scores](results/views.csv).
+
+[Reproduce the benchmarks](RESULTS.md#reproduce-the-runs) · [Scene metrics](results/scenes.csv) · [GPU setup](SETUP.md)
 
 ## Limitations and distribution
 
