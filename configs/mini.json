@@ -1,0 +1,10 @@
+{
+  "iterations": 18000,
+  "densify_until_iter": 3000,
+  "aggressive_clone_from_iter": 500,
+  "aggressive_clone_interval": 250,
+  "warn_until_iter": 3000,
+  "depth_reinit_iter": 2000,
+  "simp_iteration1": 3000,
+  "simp_iteration2": 8000
+}

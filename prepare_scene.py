@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import struct
 from PIL import Image
-from dataset import cameras, unpack
+from blockwise.geometry.dataset import cameras, unpack
 
 
 def prepare(sparse, rgb, out, divisor, workers):

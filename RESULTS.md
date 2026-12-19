@@ -58,6 +58,8 @@ The default presets improved 203 of 246 test views. On flowers the mean PSNR was
 
 ## Resources and scope
 
+The published numbers come from the original experiments. They used Python 3.11 and PyTorch 2.9.1+cu126 for Blockwise 3DGS and Mini-Splatting2, and a separate Python 3.8 / PyTorch 2.4.1+cu118 environment for original 3DGS. The standalone release runs all three in one Python environment with isolated renderer builds. The tables have not been regenerated with the new packaging.
+
 Original 3DGS used 30,000 steps. Mini-Splatting2 used the upstream fast configuration with 18,000 steps. The default pipeline trains each local model for 18,000 steps and then optimizes over many passes through the scene. Compute and point counts differ.
 
 On SmallCity, recorded cumulative task time was about 0.65 h for 3DGS, 1.00 h for Mini-Splatting2 and 20.36 h for Blockwise 3DGS. The last value sums shared preprocessing and reconstruction jobs, counting the shared reconstruction once and excluding RGB cache creation and final evaluation. It includes CPU tasks. Jobs ran in parallel on shared hardware, so these times cannot be interpreted as elapsed time or pure GPU hours.
@@ -77,7 +79,7 @@ python prepare_scene.py uni10k raw/undistorted data/uni10k
 python run.py --scene data/smallcity --out runs/smallcity/ours --preset outdoor --axes xy --cell 4 --hold 8
 python run.py --scene data/uni10k --out runs/uni10k/ours --preset outdoor --axes xz --cell 0.8 --hold 8
 
-# Large-scene baselines require the training environments in SETUP.md.
+# The same environment runs both included baselines.
 for scene in smallcity uni10k; do
   for method in gs mini; do
     python run.py --scene "data/$scene" --out "runs/$scene/$method" \

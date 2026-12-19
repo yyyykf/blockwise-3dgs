@@ -1,44 +1,71 @@
 # Environment setup
 
+The repository includes the training and rendering sources, CUDA kernels, GLM headers, evaluation code and baseline trainers. A GitHub source ZIP works too. No additional Git checkouts, submodules or project path variables are needed. Install the Python packages and compile the extensions on the machine that will use them.
+
 ## GPU setup
 
-Install CUDA-enabled PyTorch and matching torchvision, CUDA toolkit and C++ compiler. Use separate Python environments for the two upstream projects because both provide a module named `diff_gaussian_rasterization`. Run these commands from this repository in the Mini-Splatting2 environment. Use trusted upstream sources. Upstream config loading evaluates Python expressions.
+The reference build targets Linux x86-64, an NVIDIA GPU, Python 3.11, PyTorch 2.9.1 with CUDA 12.6, torchvision 0.24.1 and a compatible C++ compiler. The NVIDIA driver and CUDA toolkit including `nvcc` must already be installed. PyTorch wheels alone do not supply the compiler.
+
+From the repository root, create a dedicated environment and build locally.
 
 ```bash
-mkdir -p external
-export MINI_ROOT="$PWD/external/mini-splatting2"
-git clone https://github.com/fatPeter/mini-splatting2.git "$MINI_ROOT"
-git -C "$MINI_ROOT" checkout 5ec9202c2db7d900728bfc09733e85467cff885e
-git -C "$MINI_ROOT" submodule update --init --recursive
-python -m pip install numpy plyfile "Pillow>=9.1" tqdm open3d
-python prepare_ms.py "$MINI_ROOT" external/ms-build
-python -m pip install --no-build-isolation "$MINI_ROOT/submodules/simple-knn" \
-  "$MINI_ROOT/submodules/fused-ssim" "$MINI_ROOT/submodules/diff-gaussian-rasterization" external/ms-build
-python run.py --help
+conda env create -f environment.yml
+conda activate blockwise-3dgs
+nvidia-smi
+nvcc --version
+bash scripts/setup.sh
 ```
 
-`prepare_ms.py` creates a fresh build tree for the MS extension. It guards invalid tile indices and skips backward for empty tiles. It leaves the checkout untouched. The same guards apply to both the Mini-Splatting2 baseline and local jobs. The benchmark environment uses Python 3.11 and PyTorch 2.9.1+cu126 for these steps. Preinstall the VGG16 and LPIPS VGG weights in the Torch Hub cache for offline evaluation. Otherwise torchvision and the upstream LPIPS implementation may download them on first use.
+Without Conda, use `python3.11 -m venv .venv` followed by `source .venv/bin/activate` and run the same setup script. The [installer](scripts/setup.sh) installs the [PyTorch CUDA 12.6 wheels](https://pytorch.org/get-started/previous-versions/), installs [Python dependencies](requirements.txt), runs the [local build](scripts/build.sh) and checks both backends on the GPU. The initial package installation needs access to the package indexes or a local mirror.
 
-For the optional 3DGS baseline, set `GS_PYTHON` to the Python executable in your **separate** 3DGS environment. Install compatible PyTorch and torchvision there first. The experiment uses Python 3.8 and PyTorch 2.4.1+cu118 for this subprocess.
+If you have multiple CUDA toolkits, select the matching one before running the installer.
 
 ```bash
-export GS_ROOT="$PWD/external/gaussian-splatting"
-git clone https://github.com/graphdeco-inria/gaussian-splatting.git "$GS_ROOT"
-git -C "$GS_ROOT" checkout 54c035f7834b564019656c3e3fcc3646292f727d
-git -C "$GS_ROOT" submodule update --init --recursive -- submodules
-"$GS_PYTHON" -m pip install 'numpy<2' tqdm plyfile Pillow opencv-python
-"$GS_PYTHON" -m pip install --no-build-isolation "$GS_ROOT/submodules/simple-knn" \
-  "$GS_ROOT/submodules/fused-ssim" "$GS_ROOT/submodules/diff-gaussian-rasterization"
+# Example for a system with this toolkit location.
+export CUDA_HOME=/usr/local/cuda-12.6
+export PATH="$CUDA_HOME/bin:$PATH"
 ```
 
-## Baseline checks
+### Build in an existing environment
 
-Set `GS_PYTHON` to an absolute path before running the 3DGS install commands above. Keep `MINI_ROOT` set for every evaluation, including original 3DGS. The evaluation process reads all PLYs using the same renderer. Run `python baseline_storage.py check` in the Mini-Splatting2 environment to verify packing, pruning and cloning on synthetic Boolean masks.
+If PyTorch and torchvision are already installed, use the following steps. With all dependencies already installed, start at the build command for an offline build.
 
-## References
+```bash
+python -m pip install -r requirements.txt
+bash scripts/build.sh
+python -m blockwise.check
+python -m unittest -v
+python -m blockwise.baseline_storage check
+python verify_results.py
+```
 
-See the [papers and their roles](README.md#references) and [BibTeX entries](references.bib). The installation commands above pin the upstream implementations used for training and evaluation.
+- The build produces five local extensions. Two renderer variants share a Python module name. The [runtime](blockwise/runtime.py) keeps them in separate directories and starts each trainer in its own process. Avoid installing these extensions globally.
+- The GPU check verifies the actual module paths and exercises CUDA nearest-neighbor search and fused SSIM backward. The unit tests also check the camera split, legacy resume and backend isolation.
+- Set `MAX_JOBS=2` to reduce compilation memory. To compile without a visible GPU, set `TORCH_CUDA_ARCH_LIST` to the target compute capability and run `bash scripts/build.sh`. Run the GPU check on the target machine.
+- Compiled binaries are local build products. Rebuild in a fresh checkout when changing Python, PyTorch or the target GPU architecture.
+
+## CPU planning
+
+Planning requires only Python 3.10+, NumPy, Pillow and plyfile. Run this in the project root with your own registered [COLMAP scene](README.md#2-prepare-your-photos-and-camera-poses).
+
+```bash
+python -m pip install numpy plyfile 'Pillow>=9.1'
+python run.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8 --plan-only
+```
+
+After GPU setup, remove `--plan-only` to train from the same plan. Use a new output directory if you change the grid, split, training configuration or evaluation mode.
+
+## Offline training and evaluation
+
+Reconstruction uses the included sources and your images, poses and initial point cloud. It needs no pretrained model. Use `--hold 0` to train on all photos, or `--train-only` to defer evaluation while keeping a test split.
+
+```bash
+# Train, save the PLY and evaluate PSNR and SSIM without any weight downloads.
+python run.py --scene data/site --out runs/site-offline --hold 8 --skip-lpips
+```
+
+Full evaluation additionally computes VGG LPIPS. The first use may download VGG16 and LPIPS weights. For offline use, place `vgg16-397923af.pth` and `vgg.pth` in the `checkpoints` directory under `torch.hub.get_dir()`. These weights are not part of the repository. Keep LPIPS enabled when reproducing the full [benchmark tables](RESULTS.md).
 
 ## Distribution
 
-The authors have not selected a license for this project yet. Third-party code, data and weights remain under their own terms. Review [Graphdeco](https://github.com/graphdeco-inria/gaussian-splatting/blob/main/LICENSE.md), [Mini-Splatting2](https://github.com/fatPeter/mini-splatting2/blob/main/LICENSE), and the [MS rasterizer](https://github.com/fatPeter/mini-splatting2/blob/main/submodules/diff-gaussian-rasterization_ms/LICENSE.md) before use or redistribution. The rasterizer includes non-commercial restrictions.
+The bundled components retain their own licenses, including the Gaussian-Splatting non-commercial research and evaluation terms. Read the [component list, revisions and modifications](THIRD_PARTY.md) before redistribution. No additional license has been selected for the original Blockwise code. Datasets, trained reconstructions and pretrained weights are excluded.

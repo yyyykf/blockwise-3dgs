@@ -2,7 +2,7 @@
 
 import argparse, subprocess, sys, os, time, fcntl
 from pathlib import Path
-from presets import CUSTOM, add_options, options
+from blockwise.presets import CUSTOM, add_options, options
 
 SCENES = "bicycle bonsai garden counter stump kitchen flowers room treehill".split()
 INDOOR = {"bonsai", "counter", "kitchen", "room"}

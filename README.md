@@ -25,21 +25,23 @@ At one image per step, 30,000 steps give each of 100 photos **300 visits** on av
 4. **Multi-view detail recovery.** A hard crop can cut off a car that one block reconstructed well. Keeping everything can introduce floaters. We compare local and global renders against patches in the training photos. A Gaussian outside its block can survive if the local model consistently fits those patches better across views. We remove duplicates and reject extra points too close to training cameras.
 5. **Refine one scene.** Merge the selected Gaussians at reduced opacity, refine the combined model and revisit weak training views. The exported PLY works in a standard viewer without switching blocks at render time.
 
-The **outdoor** preset finishes with a low-rate refinement stage and attenuates degree-three spherical harmonics while preserving mean training-view color. The **indoor** preset fits appearance with a fixed background shell. See the [training schedule and ablations](GUARD_RESULTS.md) and [preset definitions](presets.py).
+The **outdoor** preset finishes with a low-rate refinement stage and attenuates degree-three spherical harmonics while preserving mean training-view color. The **indoor** preset fits appearance with a fixed background shell. See the [training schedule and ablations](GUARD_RESULTS.md) and [preset definitions](blockwise/presets.py).
 
 ## How to use it
 
-### 1. Install the planning tools
+### 1. Set up the project
 
-Use Linux and Python 3.10 or newer. The split and planning steps run on CPU. Training and evaluation require NVIDIA CUDA, PyTorch and the extensions in [SETUP.md](SETUP.md).
+**One checkout, one Python environment.** The repository includes Mini-Splatting2, the original 3DGS baseline, CUDA extensions and the evaluation code. On Linux with an NVIDIA GPU, CUDA 12.6 toolkit and a compatible C++ compiler, run the following commands.
 
 ```bash
 git clone https://github.com/yyyykf/blockwise-3dgs.git
 cd blockwise-3dgs
-python -m pip install numpy plyfile 'Pillow>=9.1'
-python -m unittest -v
-python verify_results.py
+conda env create -f environment.yml
+conda activate blockwise-3dgs
+bash scripts/setup.sh
 ```
+
+The installer fetches Python packages and compiles the bundled sources locally. See [CPU-only planning](SETUP.md#cpu-planning), [manual GPU setup](SETUP.md#gpu-setup) and [offline evaluation](SETUP.md#offline-training-and-evaluation).
 
 ### 2. Prepare your photos and camera poses
 
@@ -64,7 +66,7 @@ For a Z-up scene measured in meters, start with a 4 × 4 m grid. The first comma
 # Plan on CPU.
 python run.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8 --plan-only
 
-# After GPU setup, train and evaluate using the same plan.
+# Train and evaluate using the same plan. Add --skip-lpips for offline PSNR and SSIM.
 python run.py --scene data/site --out runs/site --cell 4 --axes xy --hold 8
 ```
 
@@ -77,6 +79,19 @@ Open **`runs/site/final.ply`** in a 3DGS viewer that supports degree-3 spherical
 | `--budget 150` | Maximum training images per local job. Busy cells split into multiple jobs. Every training image retains a primary assignment. |
 | `--hold 8` | Hold out every eighth sorted photo starting at index zero. Use `--hold 0` for an all-photo reconstruction without test metrics. |
 | `--kind outdoor` | Selects the outdoor preset by default. Use `--kind indoor` for the indoor preset. |
+
+### Project layout
+
+| Path | Contents |
+|---|---|
+| [run.py](run.py) | Plan, train and evaluate one scene |
+| [blockwise/geometry/](blockwise/geometry/) | COLMAP input, visibility and block assignment |
+| [blockwise/training/](blockwise/training/) | Global fitting, detail recovery, camera protection and appearance refinement |
+| [blockwise/pipeline.py](blockwise/pipeline.py) | Local training, core selection and fusion |
+| [configs/](configs/) | Mini-Splatting2 training schedule |
+| [third_party/](third_party/) · [extensions/](extensions/) | Included trainers, math headers and CUDA source |
+| [scripts/](scripts/) · [tests/](tests/) | Installation, compilation and regression tests |
+| [results/](results/) | Published metrics and visual comparisons |
 
 ## Benchmark results
 
@@ -131,11 +146,11 @@ A dark foreground artifact obscures much of the building and road. This was the 
 
 - SmallCity includes blacked-out regions. Whole-frame scores count these pixels. Severe dark occlusions remain in some held-out views.
 - Feedback cost grows with the product of local jobs and training cameras. Plan for large intermediate PLYs, CPU memory and GPU memory. The [resource notes](RESULTS.md#resources-and-scope) explain how the experiments ran.
-- Datasets, trained models and third-party code are excluded. Read [distribution terms](SETUP.md#distribution) before using or redistributing the implementation.
+- Datasets and pretrained weights are excluded. Bundled Gaussian-Splatting code is for non-commercial research and evaluation. Review [third-party licenses and changes](THIRD_PARTY.md) and [distribution terms](SETUP.md#distribution).
 
 ## References
 
-[Download BibTeX](references.bib) · [Pinned implementations](SETUP.md#gpu-setup) · [Dataset downloads](RESULTS.md#reproduce-the-runs)
+[Download BibTeX](references.bib) · [Included implementations](THIRD_PARTY.md) · [Dataset downloads](RESULTS.md#reproduce-the-runs)
 
 ### Reconstruction
 

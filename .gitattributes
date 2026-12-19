@@ -1,0 +1,3 @@
+# Keep the repository language overview focused on the reconstruction code.
+third_party/** linguist-vendored
+extensions/** linguist-vendored
