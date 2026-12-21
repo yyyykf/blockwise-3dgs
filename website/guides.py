@@ -29,7 +29,7 @@ GUIDES = {
     ),
     "5000-photos": (
         (
-            "Training 3D Gaussian Splatting with 5,000 photos",
+            "Training 3D Gaussian Splatting with Thousands of Photos",
             "Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.",
         ),
         (

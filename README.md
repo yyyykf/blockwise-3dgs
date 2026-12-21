@@ -2,7 +2,7 @@
 
 **English** · [简体中文 · 大场景 3DGS 分块训练与高斯致密化](README.zh-CN.md) · [Project page & interactive comparison](https://yyyykf.github.io/blockwise-3dgs/)
 
-[Blockwise training](https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/) · [Densification calculator](https://yyyykf.github.io/blockwise-3dgs/guides/densification/) · [Training with 5,000 photos](https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/)
+[Blockwise training](https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/) · [Densification calculator](https://yyyykf.github.io/blockwise-3dgs/guides/densification/) · [Training with Thousands of Photos](https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/)
 
 ## Why do more photos still give you blurry renders?
 
