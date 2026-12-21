@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://yyyykf.github.io/blockwise-3dgs/</loc></url>
-<url><loc>https://yyyykf.github.io/blockwise-3dgs/zh/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/guides/densification/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/zh/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/zh/guides/blockwise-training/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/zh/guides/densification/</loc></url>
+  <url><loc>https://yyyykf.github.io/blockwise-3dgs/zh/guides/5000-photos/</loc></url>
 </urlset>

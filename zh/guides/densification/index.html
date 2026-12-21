@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大场景 3DGS 致密化间隔怎么设？ | Blockwise 3DGS</title>
+<meta name="description" content="输入训练图数，计算各阶段的分裂步数，排查到达致密化轮次却没有新增高斯的原因。">
+<link rel="sitemap" type="application/xml" href="https://yyyykf.github.io/blockwise-3dgs/sitemap.xml">
+<link rel="canonical" href="https://yyyykf.github.io/blockwise-3dgs/zh/guides/densification/">
+<link rel="alternate" hreflang="en" href="https://yyyykf.github.io/blockwise-3dgs/guides/densification/">
+<link rel="alternate" hreflang="zh-Hans" href="https://yyyykf.github.io/blockwise-3dgs/zh/guides/densification/">
+<link rel="alternate" hreflang="x-default" href="https://yyyykf.github.io/blockwise-3dgs/guides/densification/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Blockwise 3DGS">
+<meta property="og:title" content="大场景 3DGS 致密化间隔怎么设？ | Blockwise 3DGS">
+<meta property="og:description" content="输入训练图数，计算各阶段的分裂步数，排查到达致密化轮次却没有新增高斯的原因。">
+<meta property="og:url" content="https://yyyykf.github.io/blockwise-3dgs/zh/guides/densification/">
+<meta property="og:image" content="https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png">
+<meta property="og:image:alt" content="Blockwise 3DGS 渲染的 SmallCity 街道">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fafaf8">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "大场景 3DGS 致密化间隔怎么设？", "description": "输入训练图数，计算各阶段的分裂步数，排查到达致密化轮次却没有新增高斯的原因。", "url": "https://yyyykf.github.io/blockwise-3dgs/zh/guides/densification/", "inLanguage": "zh-Hans", "isPartOf": "https://yyyykf.github.io/blockwise-3dgs/zh/", "about": "3D Gaussian Splatting"}</script>
+<link rel="icon" href="../../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../site.css">
+<script defer src="../../../guide.js"></script>
+
+</head>
+<body>
+<header><div class="bar wrap">
+<a class="wordmark" href="../../"><img src="../../../mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
+<nav aria-label="页面导航"><a href="../../#compare">渲染对比</a><a href="../../#method">方法</a><a href="../../#results">实验结果</a><a href="../../#start">快速开始</a><a href="../../#guides">教程</a></nav>
+<div class="tools"><div class="language"><a lang="en" hreflang="en" href="../../../guides/densification/">EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="../../../zh/guides/densification/" aria-current="page">中文</a></div>
+<a class="github" href="https://github.com/yyyykf/blockwise-3dgs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg>GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></header>
+<main class="wrap guide">
+<article>
+<a class="overline" href="../../#guides">← 训练教程</a>
+<h1>大场景 3DGS 致密化间隔怎么设？</h1>
+<p class="lead">如果有 5,000 张训练图，每步用一张图，每隔 100 步做一次致密化（densification），两次分裂之间最多只能看到 2% 的相机。只有少数视角拍到的店面，在这段时间里可能完全没有贡献梯度。</p>
+<h2>按相机遍历轮数换算训练步数</h2>
+<p>全局模型每个基础轮次会打乱顺序，遍历所有训练相机一次。将轮次乘以训练图数，就得到该阶段内对应的基础步数。以 5,000 张训练图为例，<code>fresh</code> 在第 15,000、30,000 和 50,000 步尝试分裂，前后两段间隔分别是 15,000 和 20,000 步。</p>
+<div class="schedule">
+<label hidden>留出测试集后的训练图数<input id="views" type="number" min="2" max="10000000" value="5000" required></label>
+<div class="tablebox"><table><thead><tr><th scope="col">阶段</th><th scope="col">总轮数</th><th scope="col">分裂轮次</th><th scope="col">阶段内基础步数</th></tr></thead>
+<tbody><tr><th scope="row">fresh</th><td>16</td><td>3, 6, 10</td><td data-passes="3, 6, 10">15,000 · 30,000 · 50,000</td></tr><tr><th scope="row">native</th><td>12</td><td>2, 5, 9</td><td data-passes="2, 5, 9">10,000 · 25,000 · 45,000</td></tr><tr><th scope="row">fusion</th><td>16</td><td>—</td><td data-passes="—">—</td></tr><tr><th scope="row">unified</th><td>6</td><td>—</td><td data-passes="—">—</td></tr><tr><th scope="row">refine</th><td>28</td><td>1, 4, 8</td><td data-passes="1, 4, 8">5,000 · 20,000 · 40,000</td></tr><tr><th scope="row">dense</th><td>36</td><td>1, 5, 9</td><td data-passes="1, 5, 9">5,000 · 25,000 · 45,000</td></tr><tr><th scope="row">polish</th><td>18</td><td>1, 5</td><td data-passes="1, 5">5,000 · 25,000</td></tr></tbody></table></div>
+<output for="views" aria-live="polite"></output></div>
+<p>此表使用室外预设和 <code>full</code> 配置，每个阶段重新计数。进入 <code>dense</code> 时，训练图中 PSNR 低于 20.5 dB 的视角会在第 2 至 32 轮各多训练一次。每完成其中一轮，实际步数就需要多加一次弱视角的总数。室内预设跳过 <code>polish</code>。</p>
+<h2>到了分裂轮次，为什么点数没增加？</h2>
+<p>只有到达指定轮次且点数低于上限时，程序才会在这一轮中逐次累积每个高斯的屏幕空间 XY 梯度模长。排序分数为梯度模长之和除以有效贡献次数的幂。默认指数为 0.65，<code>refine</code> 用 0.78，<code>dense</code> 用 0.88。</p>
+<p>先看本阶段的点数上限，再检查过滤条件。每个高斯至少要有 4 次有效梯度贡献，不透明度大于 0.02，最大轴尺度超过 <code>0.002 × cell / 4</code>。通过筛选后按分数排序，单次增长比例在 <code>fresh</code> 最多为 38%，其他阶段最多为 24%，同时受总点数上限约束。</p>
+<h2>做一次只改变分裂时机的对比</h2>
+<p>保持场景、训练集划分和分块配置相同。按<a href="../../#start">快速开始</a>用 <code>--cell 0</code> 跑一份默认结果。下面的命令使用新目录，只把 <code>fresh</code> 的三个分裂轮次后移到第 4、8、12 轮。</p>
+<div class="shell"><pre><code>printf &#x27;%s\n&#x27; &#x27;{&quot;stages&quot;:{&quot;fresh&quot;:{&quot;split_after&quot;:[4,8,12]}}}&#x27; &gt; later.json
+python run.py --scene data/site --out runs/later --cell 0 --config later.json</code></pre><button aria-label="复制命令"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>复制</span></button></div>
+<p>比较相同分辨率下的留出视角、各阶段结束时的点数和耗时。除了平均 PSNR，还要看细纹理和近相机伪影。这个配置不会改变局部 Mini-Splatting2 的 18,000 步训练计划。</p>
+<p>使用 <code>--profile mip360</code> 时，基础轮数和分裂轮次都要乘以 <code>max(1, 180 / 训练图数)</code> 后分别取整。可查阅<a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/configs/default.json">默认参数</a>、<a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/blockwise/training/schedule.py">轮次换算</a>和<a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/blockwise/training/densification.py">分裂代码</a>。</p>
+
+</article>
+<aside><h2>延伸阅读</h2><a class="reading" href="../../guides/blockwise-training/">
+<span class="overline">01</span><span><b>大场景 3DGS 分块训练教程</b>
+<small>从 COLMAP 相机分组到跨块融合，检查视角覆盖，找回分块边界的细节。</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="reading" href="../../guides/5000-photos/">
+<span class="overline">03</span><span><b>用 5,000 张照片训练 3D Gaussian Splatting</b>
+<small>估算训练预算，复现 SmallCity 对比实验，检查一个下降了 6.56 dB 的视角。</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></aside>
+</main><footer><div class="wrap"><p>本项目基于 <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> 和 <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>。 内置的 3DGS 代码仅限非商业研究和评测。</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/THIRD_PARTY.md">许可</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md#references">参考文献</a><a href="https://github.com/yyyykf/blockwise-3dgs">GitHub ↗</a></div></div></footer>
+</body></html>

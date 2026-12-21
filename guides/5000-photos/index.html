@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Training 3D Gaussian Splatting with 5,000 photos | Blockwise 3DGS</title>
+<meta name="description" content="Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.">
+<link rel="sitemap" type="application/xml" href="https://yyyykf.github.io/blockwise-3dgs/sitemap.xml">
+<link rel="canonical" href="https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/">
+<link rel="alternate" hreflang="en" href="https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/">
+<link rel="alternate" hreflang="zh-Hans" href="https://yyyykf.github.io/blockwise-3dgs/zh/guides/5000-photos/">
+<link rel="alternate" hreflang="x-default" href="https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Blockwise 3DGS">
+<meta property="og:title" content="Training 3D Gaussian Splatting with 5,000 photos | Blockwise 3DGS">
+<meta property="og:description" content="Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.">
+<meta property="og:url" content="https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/">
+<meta property="og:image" content="https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png">
+<meta property="og:image:alt" content="SmallCity street rendered by Blockwise 3DGS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fafaf8">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Training 3D Gaussian Splatting with 5,000 photos", "description": "Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.", "url": "https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/", "inLanguage": "en", "isPartOf": "https://yyyykf.github.io/blockwise-3dgs/", "about": "3D Gaussian Splatting"}</script>
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script defer src="../../guide.js"></script>
+
+</head>
+<body>
+<header><div class="bar wrap">
+<a class="wordmark" href="../../"><img src="../../mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
+<nav aria-label="Section navigation"><a href="../../#compare">Compare</a><a href="../../#method">Method</a><a href="../../#results">Results</a><a href="../../#start">Quick start</a><a href="../../#guides">Guides</a></nav>
+<div class="tools"><div class="language"><a lang="en" hreflang="en" href="../../guides/5000-photos/" aria-current="page">EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/guides/5000-photos/">中文</a></div>
+<a class="github" href="https://github.com/yyyykf/blockwise-3dgs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg>GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></header>
+<main class="wrap guide">
+<article>
+<a class="overline" href="../../#guides">← Training guides</a>
+<h1>Training 3D Gaussian Splatting with 5,000 photos</h1>
+<p class="lead">With 5,000 training views, 30,000 single-image updates give each view six visits on average. To budget a large reconstruction, count how often each camera is seen, how many local jobs you will train and how much memory the merged model will need.</p>
+<h2>Count the images used for training</h2>
+<p>Start with registered images. With <code>--hold 8</code>, the program sorts filenames and sets aside indices 0, 8, 16 and so on. A folder of 5,000 registered images gives 4,375 training and 625 test views. Use 4,375 in the <a href="../densification/">densification calculator</a>. Keep the test split fixed across methods.</p>
+<h2>Reproduce the SmallCity run</h2>
+<p>Install the <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/setup.md">training environment</a>, then unpack the <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/results.md#reproduce-the-runs">SmallCity dataset</a> into <code>raw/small_city</code>. Use an empty destination for the converted scene. Skip conversion if you already prepared it.</p>
+<div class="shell"><pre><code>python prepare_scene.py smallcity raw/small_city data/smallcity</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<p>Run the first command on CPU. Inspect the counts in <code>runs/smallcity/ours/scene.json</code> before starting the second command on a CUDA machine.</p>
+<div class="shell"><pre><code>python run.py --scene data/smallcity --out runs/smallcity/ours --preset outdoor --axes xy --cell 4 --hold 8 --plan-only
+python run.py --scene data/smallcity --out runs/smallcity/ours --preset outdoor --axes xy --cell 4 --hold 8</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<p>On SmallCity, roughly 5,000 training views yielded 88 local jobs across 86 cells. At 18,000 steps each that totals 1,584,000 local updates. Global training and multi-view scoring add work on top of this. The scene has 728 held-out views.</p>
+<h2>Compare the same cameras</h2>
+<p>Run both baselines against the same input. Each command uses a separate output directory. The following measurements come from the <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/results/scenes.csv">published runs</a>.</p>
+<div class="shell"><pre><code>python run.py --scene data/smallcity --out runs/smallcity/gs --method gs --compact-baseline --hold 8
+python run.py --scene data/smallcity --out runs/smallcity/mini --method mini --compact-baseline --hold 8</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<div class="tablebox"><table>
+<caption>SmallCity · 1024 × 690 · 728 test images</caption>
+<thead><tr><th>Method</th><th>PSNR (dB)</th><th>SSIM</th><th>LPIPS ↓</th></tr></thead>
+<tbody><tr><th scope="row">3DGS</th><td>21.080</td><td>0.687</td><td>0.393</td></tr>
+<tr><th scope="row">Mini-Splatting2</th><td>20.758</td><td>0.671</td><td>0.416</td></tr>
+<tr><th scope="row">Blockwise 3DGS</th><td>23.304</td><td>0.790</td><td>0.228</td></tr></tbody></table></div>
+<p>The gain of 2.224 dB came with a larger budget. Blockwise 3DGS used 11.30 million Gaussians and 20.36 cumulative task hours, compared with 1.54 million and 0.65 hours for original 3DGS. The totals include CPU work. Parallel jobs can overlap in wall time.</p>
+<h2>Inspect a win and a failure</h2>
+<p>Look at the storefront lettering in the first pair. Blockwise 3DGS improved 693 of the 728 views. Measurements cover the full image, including blacked-out regions.</p>
+<figure><div><a href="../../images/pass1_0984-3dgs.png"><img src="../../images/pass1_0984-3dgs.png" width="1024" height="690"
+        alt="SmallCity pass1_0984 · 3DGS" loading="lazy">
+        <span>3DGS <b>21.65 dB</b></span></a><a href="../../images/pass1_0984-blockwise.png"><img src="../../images/pass1_0984-blockwise.png" width="1024" height="690"
+        alt="SmallCity pass1_0984 · Blockwise 3DGS" loading="lazy">
+        <span>Blockwise 3DGS <b>28.71 dB</b></span></a></div>
+    <figcaption>SmallCity · pass1_0984 · <a href="../../#pass1_0984">Full-frame PSNR · Open slider ↗</a></figcaption></figure>
+<p>Five views lost more than 3 dB. In the largest drop, a dark artifact covers the road and building. The cause remains unresolved. Check the <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/results/views.csv">per-view scores</a> before choosing a model for a specific camera path.</p>
+<figure><div><a href="../../images/pass4_0991-3dgs.png"><img src="../../images/pass4_0991-3dgs.png" width="1024" height="690"
+        alt="SmallCity pass4_0991 · 3DGS" loading="lazy">
+        <span>3DGS <b>14.75 dB</b></span></a><a href="../../images/pass4_0991-blockwise.png"><img src="../../images/pass4_0991-blockwise.png" width="1024" height="690"
+        alt="SmallCity pass4_0991 · Blockwise 3DGS" loading="lazy">
+        <span>Blockwise 3DGS <b>8.19 dB</b></span></a></div>
+    <figcaption>SmallCity · pass4_0991 · <a href="../../#pass4_0991">Full-frame PSNR · Open slider ↗</a></figcaption></figure>
+
+</article>
+<aside><h2>Related guides</h2><a class="reading" href="../../guides/blockwise-training/">
+<span class="overline">01</span><span><b>Blockwise 3DGS training for large scenes</b>
+<small>Plan overlapping COLMAP camera groups, check coverage and recover detail across block boundaries.</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="reading" href="../../guides/densification/">
+<span class="overline">02</span><span><b>How to tune 3DGS densification for large scenes</b>
+<small>Calculate split steps from your training view count and check why a scheduled split might add no Gaussians.</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></aside>
+</main><footer><div class="wrap"><p>Built on <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> and <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>. Bundled 3DGS code is for non-commercial research and evaluation.</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/THIRD_PARTY.md">Licenses</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md#references">References</a><a href="https://github.com/yyyykf/blockwise-3dgs">GitHub ↗</a></div></div></footer>
+</body></html>

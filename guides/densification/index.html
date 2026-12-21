@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to tune 3DGS densification for large scenes | Blockwise 3DGS</title>
+<meta name="description" content="Calculate split steps from your training view count and check why a scheduled split might add no Gaussians.">
+<link rel="sitemap" type="application/xml" href="https://yyyykf.github.io/blockwise-3dgs/sitemap.xml">
+<link rel="canonical" href="https://yyyykf.github.io/blockwise-3dgs/guides/densification/">
+<link rel="alternate" hreflang="en" href="https://yyyykf.github.io/blockwise-3dgs/guides/densification/">
+<link rel="alternate" hreflang="zh-Hans" href="https://yyyykf.github.io/blockwise-3dgs/zh/guides/densification/">
+<link rel="alternate" hreflang="x-default" href="https://yyyykf.github.io/blockwise-3dgs/guides/densification/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Blockwise 3DGS">
+<meta property="og:title" content="How to tune 3DGS densification for large scenes | Blockwise 3DGS">
+<meta property="og:description" content="Calculate split steps from your training view count and check why a scheduled split might add no Gaussians.">
+<meta property="og:url" content="https://yyyykf.github.io/blockwise-3dgs/guides/densification/">
+<meta property="og:image" content="https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png">
+<meta property="og:image:alt" content="SmallCity street rendered by Blockwise 3DGS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fafaf8">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to tune 3DGS densification for large scenes", "description": "Calculate split steps from your training view count and check why a scheduled split might add no Gaussians.", "url": "https://yyyykf.github.io/blockwise-3dgs/guides/densification/", "inLanguage": "en", "isPartOf": "https://yyyykf.github.io/blockwise-3dgs/", "about": "3D Gaussian Splatting"}</script>
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script defer src="../../guide.js"></script>
+
+</head>
+<body>
+<header><div class="bar wrap">
+<a class="wordmark" href="../../"><img src="../../mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
+<nav aria-label="Section navigation"><a href="../../#compare">Compare</a><a href="../../#method">Method</a><a href="../../#results">Results</a><a href="../../#start">Quick start</a><a href="../../#guides">Guides</a></nav>
+<div class="tools"><div class="language"><a lang="en" hreflang="en" href="../../guides/densification/" aria-current="page">EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/guides/densification/">中文</a></div>
+<a class="github" href="https://github.com/yyyykf/blockwise-3dgs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg>GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></header>
+<main class="wrap guide">
+<article>
+<a class="overline" href="../../#guides">← Training guides</a>
+<h1>How to tune 3DGS densification for large scenes</h1>
+<p class="lead">With 5,000 training images and one view per step, a 100-step interval can cover at most 2% of the cameras. A storefront visible in just a few photos may contribute no gradient at all during that interval.</p>
+<h2>Convert camera passes to training steps</h2>
+<p>For the global model, one base pass visits every training view once in shuffled order. Multiply the pass number by the training view count to get the base step within that stage. For 5,000 views, the first three opportunities in <code>fresh</code> fall at 15,000, 30,000 and 50,000 steps. The gaps are 15,000 and 20,000 steps.</p>
+<div class="schedule">
+<label hidden>Training views after holdout<input id="views" type="number" min="2" max="10000000" value="5000" required></label>
+<div class="tablebox"><table><thead><tr><th scope="col">Stage</th><th scope="col">Passes</th><th scope="col">Split after pass</th><th scope="col">Base steps in stage</th></tr></thead>
+<tbody><tr><th scope="row">fresh</th><td>16</td><td>3, 6, 10</td><td data-passes="3, 6, 10">15,000 · 30,000 · 50,000</td></tr><tr><th scope="row">native</th><td>12</td><td>2, 5, 9</td><td data-passes="2, 5, 9">10,000 · 25,000 · 45,000</td></tr><tr><th scope="row">fusion</th><td>16</td><td>—</td><td data-passes="—">—</td></tr><tr><th scope="row">unified</th><td>6</td><td>—</td><td data-passes="—">—</td></tr><tr><th scope="row">refine</th><td>28</td><td>1, 4, 8</td><td data-passes="1, 4, 8">5,000 · 20,000 · 40,000</td></tr><tr><th scope="row">dense</th><td>36</td><td>1, 5, 9</td><td data-passes="1, 5, 9">5,000 · 25,000 · 45,000</td></tr><tr><th scope="row">polish</th><td>18</td><td>1, 5</td><td data-passes="1, 5">5,000 · 25,000</td></tr></tbody></table></div>
+<output for="views" aria-live="polite"></output></div>
+<p>This table uses the outdoor preset and <code>full</code> profile. The counter restarts at each stage. In <code>dense</code>, training views below 20.5 dB at stage entry get an extra visit in passes 2–32. Add one step per weak view for each of those passes completed. The indoor preset skips <code>polish</code>.</p>
+<h2>What actually triggers a split?</h2>
+<p>On a scheduled pass below the point cap, the trainer accumulates the magnitude of the projected XY gradient for each Gaussian. It divides the sum by the number of contributing observations raised to a power, normally 0.65, rising to 0.78 in <code>refine</code> and 0.88 in <code>dense</code>.</p>
+<p>If the count stays flat, check the stage cap first. Then check the filters. A Gaussian needs at least four gradient contributions, opacity above 0.02 and a largest scale above <code>0.002 × cell / 4</code>. The trainer ranks eligible Gaussians and limits growth to 38% in <code>fresh</code> and 24% elsewhere, subject to the cap.</p>
+<h2>Try a later split schedule</h2>
+<p>Keep the scene, split and grid fixed. After <a href="../../#start">setup</a>, run the default configuration with <code>--cell 0</code> in one directory. Use a separate directory for this experiment, which moves only the three <code>fresh</code> split passes to 4, 8 and 12.</p>
+<div class="shell"><pre><code>printf &#x27;%s\n&#x27; &#x27;{&quot;stages&quot;:{&quot;fresh&quot;:{&quot;split_after&quot;:[4,8,12]}}}&#x27; &gt; later.json
+python run.py --scene data/site --out runs/later --cell 0 --config later.json</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<p>Compare held-out views at the same resolution, point count at the end of each stage and total time. Look at fine textures and near-camera artifacts alongside mean PSNR. The local Mini-Splatting2 jobs keep their own 18,000-step schedule.</p>
+<p>For <code>--profile mip360</code>, multiply base passes and split milestones by <code>max(1, 180 / training_views)</code> and round each to the nearest integer. See the <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/configs/default.json">defaults</a>, <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/blockwise/training/schedule.py">schedule</a> and <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/blockwise/training/densification.py">split implementation</a>.</p>
+
+</article>
+<aside><h2>Related guides</h2><a class="reading" href="../../guides/blockwise-training/">
+<span class="overline">01</span><span><b>Blockwise 3DGS training for large scenes</b>
+<small>Plan overlapping COLMAP camera groups, check coverage and recover detail across block boundaries.</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="reading" href="../../guides/5000-photos/">
+<span class="overline">03</span><span><b>Training 3D Gaussian Splatting with 5,000 photos</b>
+<small>Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></aside>
+</main><footer><div class="wrap"><p>Built on <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> and <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>. Bundled 3DGS code is for non-commercial research and evaluation.</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/THIRD_PARTY.md">Licenses</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md#references">References</a><a href="https://github.com/yyyykf/blockwise-3dgs">GitHub ↗</a></div></div></footer>
+</body></html>

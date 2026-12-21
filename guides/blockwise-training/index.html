@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blockwise 3DGS training for large scenes | Blockwise 3DGS</title>
+<meta name="description" content="Plan overlapping COLMAP camera groups, check coverage and recover detail across block boundaries.">
+<link rel="sitemap" type="application/xml" href="https://yyyykf.github.io/blockwise-3dgs/sitemap.xml">
+<link rel="canonical" href="https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/">
+<link rel="alternate" hreflang="en" href="https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/">
+<link rel="alternate" hreflang="zh-Hans" href="https://yyyykf.github.io/blockwise-3dgs/zh/guides/blockwise-training/">
+<link rel="alternate" hreflang="x-default" href="https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Blockwise 3DGS">
+<meta property="og:title" content="Blockwise 3DGS training for large scenes | Blockwise 3DGS">
+<meta property="og:description" content="Plan overlapping COLMAP camera groups, check coverage and recover detail across block boundaries.">
+<meta property="og:url" content="https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/">
+<meta property="og:image" content="https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png">
+<meta property="og:image:alt" content="SmallCity street rendered by Blockwise 3DGS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fafaf8">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Blockwise 3DGS training for large scenes", "description": "Plan overlapping COLMAP camera groups, check coverage and recover detail across block boundaries.", "url": "https://yyyykf.github.io/blockwise-3dgs/guides/blockwise-training/", "inLanguage": "en", "isPartOf": "https://yyyykf.github.io/blockwise-3dgs/", "about": "3D Gaussian Splatting"}</script>
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script defer src="../../guide.js"></script>
+
+</head>
+<body>
+<header><div class="bar wrap">
+<a class="wordmark" href="../../"><img src="../../mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
+<nav aria-label="Section navigation"><a href="../../#compare">Compare</a><a href="../../#method">Method</a><a href="../../#results">Results</a><a href="../../#start">Quick start</a><a href="../../#guides">Guides</a></nav>
+<div class="tools"><div class="language"><a lang="en" hreflang="en" href="../../guides/blockwise-training/" aria-current="page">EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/guides/blockwise-training/">中文</a></div>
+<a class="github" href="https://github.com/yyyykf/blockwise-3dgs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg>GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></header>
+<main class="wrap guide">
+<article>
+<a class="overline" href="../../#guides">← Training guides</a>
+<h1>Blockwise 3DGS training for large scenes</h1>
+<p class="lead">A camera on one side of a street can see more of the opposite block than its own. Give it one primary assignment, then let nearby jobs borrow the view. You can check the entire plan on CPU before training a single Gaussian.</p>
+<h2>Choose the grid in scene units</h2>
+<p>Follow the <a href="../../#start">setup instructions</a>. Put undistorted photos in <code>data/site/images</code> and the registered COLMAP model in <code>data/site/sparse/0</code>. The example assumes Z is up and one scene unit is one metre. Each cell covers 4 × 4 metres in XY and spans the full height.</p>
+<div class="shell"><pre><code>python run.py --scene data/site --out runs/xy4 --axes xy --cell 4 --budget 150 --plan-only</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<p>If Y is up, use <code>--axes xz</code>. For a reconstruction with unknown scale, try <code>--cell 0</code> without an axis override. This estimates the plane and scale from camera centres. Use a new output directory for each plan so you can compare the layouts.</p>
+<h2>Read the two counts per job</h2>
+<p>Open <code>runs/xy4/scene.json</code>. Each block lists <code>primary</code> camera IDs and a larger or equal <code>train</code> set including borrowed views. For example, if 240 photos choose one cell, a budget of 150 splits them into two jobs of 120 primary photos. Each job can then borrow up to 30 more. Both jobs cover the same physical cell.</p>
+<p>Across all jobs, the primary counts should sum to the number of training views. If many jobs share one location, inspect the camera trajectory. Compare a smaller cell width with the same budget to see whether it separates distinct parts of the street.</p>
+<h2>How can we assign cameras without SfM tracks?</h2>
+<p>The planner projects up to 250,000 initial points into a 128 × 96 depth buffer per camera. It scores each cell by visible point coverage and proximity. For a 4-unit cell, the visibility band extends 1 unit past each edge. The local trainer takes a wider 5-unit margin of initial geometry on each side. A registered XYZ/RGB cloud supplied with <code>--ply</code> can provide these points.</p>
+<div class="shell"><pre><code>python run.py --scene data/site --out runs/xy4 --axes xy --cell 4 --budget 150</code></pre><button aria-label="Copy commands"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy</span></button></div>
+<h2>Check a boundary in the merged model</h2>
+<p>Look at the parked car and the road around its wheels. A hard crop can remove useful geometry at a boundary. Here the method first keeps supported in-cell Gaussians, then checks additional candidates against the global render across training views.</p>
+<figure><div><a href="../../images/pass4_0461-3dgs.png"><img src="../../images/pass4_0461-3dgs.png" width="1024" height="690"
+        alt="SmallCity pass4_0461 · 3DGS" loading="lazy">
+        <span>3DGS <b>21.02 dB</b></span></a><a href="../../images/pass4_0461-blockwise.png"><img src="../../images/pass4_0461-blockwise.png" width="1024" height="690"
+        alt="SmallCity pass4_0461 · Blockwise 3DGS" loading="lazy">
+        <span>Blockwise 3DGS <b>26.95 dB</b></span></a></div>
+    <figcaption>SmallCity · pass4_0461 · <a href="../../#pass4_0461">Full-frame PSNR · Open slider ↗</a></figcaption></figure>
+<p>For each candidate, the local 9 × 9 patch must beat the global patch in at least 55% of eligible views, with at least four observations and a mean log gain above 0.04. A good patch can still contain a bad Gaussian. Check nearby views for floaters.</p>
+<p>In <code>extra.json</code>, <code>outside</code> counts recovered Gaussians outside the source cell and <code>guard_removed</code> counts rejected candidates near cameras. Open <code>final.ply</code> to inspect the jointly refined scene. See the <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/blockwise/partitioning/assignment.py">assignment code</a> and <a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/docs/method.md">fusion criteria</a>.</p>
+
+</article>
+<aside><h2>Related guides</h2><a class="reading" href="../../guides/densification/">
+<span class="overline">02</span><span><b>How to tune 3DGS densification for large scenes</b>
+<small>Calculate split steps from your training view count and check why a scheduled split might add no Gaussians.</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="reading" href="../../guides/5000-photos/">
+<span class="overline">03</span><span><b>Training 3D Gaussian Splatting with 5,000 photos</b>
+<small>Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M5 19 19 5M6 5h13v13"/></svg></a></aside>
+</main><footer><div class="wrap"><p>Built on <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> and <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>. Bundled 3DGS code is for non-commercial research and evaluation.</p>
+<div class="links"><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/THIRD_PARTY.md">Licenses</a><a href="https://github.com/yyyykf/blockwise-3dgs/blob/main/README.md#references">References</a><a href="https://github.com/yyyykf/blockwise-3dgs">GitHub ↗</a></div></div></footer>
+</body></html>
