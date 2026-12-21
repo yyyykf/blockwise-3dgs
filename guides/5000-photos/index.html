@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Training 3D Gaussian Splatting with 5,000 photos | Blockwise 3DGS</title>
+<title>Training 3D Gaussian Splatting with Thousands of Photos | Blockwise 3DGS</title>
 <meta name="description" content="Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.">
 <link rel="sitemap" type="application/xml" href="https://yyyykf.github.io/blockwise-3dgs/sitemap.xml">
 <link rel="canonical" href="https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/">
@@ -12,14 +12,14 @@
 <link rel="alternate" hreflang="x-default" href="https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Blockwise 3DGS">
-<meta property="og:title" content="Training 3D Gaussian Splatting with 5,000 photos | Blockwise 3DGS">
+<meta property="og:title" content="Training 3D Gaussian Splatting with Thousands of Photos | Blockwise 3DGS">
 <meta property="og:description" content="Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.">
 <meta property="og:url" content="https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/">
 <meta property="og:image" content="https://yyyykf.github.io/blockwise-3dgs/images/pass4_0461-blockwise.png">
 <meta property="og:image:alt" content="SmallCity street rendered by Blockwise 3DGS">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#fafaf8">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Training 3D Gaussian Splatting with 5,000 photos", "description": "Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.", "url": "https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/", "inLanguage": "en", "isPartOf": "https://yyyykf.github.io/blockwise-3dgs/", "about": "3D Gaussian Splatting"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Training 3D Gaussian Splatting with Thousands of Photos", "description": "Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.", "url": "https://yyyykf.github.io/blockwise-3dgs/guides/5000-photos/", "inLanguage": "en", "isPartOf": "https://yyyykf.github.io/blockwise-3dgs/", "about": "3D Gaussian Splatting"}</script>
 <link rel="icon" href="../../mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../site.css">
 <script defer src="../../guide.js"></script>
@@ -34,7 +34,7 @@
 <main class="wrap guide">
 <article>
 <a class="overline" href="../../#guides">← Training guides</a>
-<h1>Training 3D Gaussian Splatting with 5,000 photos</h1>
+<h1>Training 3D Gaussian Splatting with Thousands of Photos</h1>
 <p class="lead">With 5,000 training views, 30,000 single-image updates give each view six visits on average. To budget a large reconstruction, count how often each camera is seen, how many local jobs you will train and how much memory the merged model will need.</p>
 <h2>Count the images used for training</h2>
 <p>Start with registered images. With <code>--hold 8</code>, the program sorts filenames and sets aside indices 0, 8, 16 and so on. A folder of 5,000 registered images gives 4,375 training and 625 test views. Use 4,375 in the <a href="../densification/">densification calculator</a>. Keep the test split fixed across methods.</p>
