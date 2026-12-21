@@ -33,7 +33,7 @@ GUIDES = {
             "Estimate the training budget, reproduce the SmallCity comparison and inspect a view that lost 6.56 dB.",
         ),
         (
-            "用 5,000 张照片训练 3D Gaussian Splatting",
+            "用数千张照片训练 3D Gaussian Splatting",
             "估算训练预算，复现 SmallCity 对比实验，检查一个下降了 6.56 dB 的视角。",
         ),
     ),
