@@ -1,0 +1,22 @@
+<p class="lead">With 5,000 training views, 30,000 single-image updates give each view six visits on average. To budget a large reconstruction, count how often each camera is seen, how many local jobs you will train and how much memory the merged model will need.</p>
+<h2>Count the images used for training</h2>
+<p>Start with registered images. With <code>--hold 8</code>, the program sorts filenames and sets aside indices 0, 8, 16 and so on. A folder of 5,000 registered images gives 4,375 training and 625 test views. Use 4,375 in the <a href="../densification/">densification calculator</a>. Keep the test split fixed across methods.</p>
+<h2>Reproduce the SmallCity run</h2>
+<p>Install the <a href="${doc}docs/setup.md">training environment</a>, then unpack the <a href="${doc}docs/results.md#reproduce-the-runs">SmallCity dataset</a> into <code>raw/small_city</code>. Use an empty destination for the converted scene. Skip conversion if you already prepared it.</p>
+$prepare
+<p>Run the first command on CPU. Inspect the counts in <code>runs/smallcity/ours/scene.json</code> before starting the second command on a CUDA machine.</p>
+$run
+<p>On SmallCity, roughly 5,000 training views yielded 88 local jobs across 86 cells. At 18,000 steps each that totals 1,584,000 local updates. Global training and multi-view scoring add work on top of this. The scene has 728 held-out views.</p>
+<h2>Compare the same cameras</h2>
+<p>Run both baselines against the same input. Each command uses a separate output directory. The following measurements come from the <a href="${doc}results/scenes.csv">published runs</a>.</p>
+$baselines
+<div class="tablebox"><table>
+<caption>SmallCity · 1024 × 690 · 728 test images</caption>
+<thead><tr><th>Method</th><th>PSNR (dB)</th><th>SSIM</th><th>LPIPS ↓</th></tr></thead>
+<tbody>$metrics</tbody></table></div>
+<p>The gain of 2.224 dB came with a larger budget. Blockwise 3DGS used 11.30 million Gaussians and 20.36 cumulative task hours, compared with 1.54 million and 0.65 hours for original 3DGS. The totals include CPU work. Parallel jobs can overlap in wall time.</p>
+<h2>Inspect a win and a failure</h2>
+<p>Look at the storefront lettering in the first pair. Blockwise 3DGS improved 693 of the 728 views. Measurements cover the full image, including blacked-out regions.</p>
+$store
+<p>Five views lost more than 3 dB. In the largest drop, a dark artifact covers the road and building. The cause remains unresolved. Check the <a href="${doc}results/views.csv">per-view scores</a> before choosing a model for a specific camera path.</p>
+$failure

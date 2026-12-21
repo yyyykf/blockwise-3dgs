@@ -120,28 +120,6 @@ modal.addEventListener("click", (e) => {
   if (e.target === modal) modal.close();
 });
 
-document.querySelectorAll(".shell button").forEach((button) => {
-  const label = button.querySelector("span");
-  const original = label.textContent;
-  button.addEventListener("click", async () => {
-    const code = button.parentNode.querySelector("code");
-    try {
-      await navigator.clipboard.writeText(code.textContent);
-      label.textContent = cn ? "已复制" : "Copied";
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      label.textContent = cn ? "请手动复制" : "Copy selection";
-    }
-    setTimeout(() => {
-      label.textContent = original;
-    }, 1800);
-  });
-});
-
 // Decorative point samples of a city grid. The comparisons above use only saved PNGs.
 function randomSource(seed) {
   return () =>

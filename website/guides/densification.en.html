@@ -1,0 +1,13 @@
+<p class="lead">With 5,000 training images and one view per step, a 100-step interval can cover at most 2% of the cameras. A storefront visible in just a few photos may contribute no gradient at all during that interval.</p>
+<h2>Convert camera passes to training steps</h2>
+<p>For the global model, one base pass visits every training view once in shuffled order. Multiply the pass number by the training view count to get the base step within that stage. For 5,000 views, the first three opportunities in <code>fresh</code> fall at 15,000, 30,000 and 50,000 steps. The gaps are 15,000 and 20,000 steps.</p>
+$schedule
+<p>This table uses the outdoor preset and <code>full</code> profile. The counter restarts at each stage. In <code>dense</code>, training views below 20.5 dB at stage entry get an extra visit in passes 2–32. Add one step per weak view for each of those passes completed. The indoor preset skips <code>polish</code>.</p>
+<h2>What actually triggers a split?</h2>
+<p>On a scheduled pass below the point cap, the trainer accumulates the magnitude of the projected XY gradient for each Gaussian. It divides the sum by the number of contributing observations raised to a power, normally 0.65, rising to 0.78 in <code>refine</code> and 0.88 in <code>dense</code>.</p>
+<p>If the count stays flat, check the stage cap first. Then check the filters. A Gaussian needs at least four gradient contributions, opacity above 0.02 and a largest scale above <code>0.002 × cell / 4</code>. The trainer ranks eligible Gaussians and limits growth to 38% in <code>fresh</code> and 24% elsewhere, subject to the cap.</p>
+<h2>Try a later split schedule</h2>
+<p>Keep the scene, split and grid fixed. After <a href="${home}#start">setup</a>, run the default configuration with <code>--cell 0</code> in one directory. Use a separate directory for this experiment, which moves only the three <code>fresh</code> split passes to 4, 8 and 12.</p>
+$config
+<p>Compare held-out views at the same resolution, point count at the end of each stage and total time. Look at fine textures and near-camera artifacts alongside mean PSNR. The local Mini-Splatting2 jobs keep their own 18,000-step schedule.</p>
+<p>For <code>--profile mip360</code>, multiply base passes and split milestones by <code>max(1, 180 / training_views)</code> and round each to the nearest integer. See the <a href="${doc}configs/default.json">defaults</a>, <a href="${doc}blockwise/training/schedule.py">schedule</a> and <a href="${doc}blockwise/training/densification.py">split implementation</a>.</p>

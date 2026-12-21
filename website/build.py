@@ -1,4 +1,4 @@
-"""Build both crawlable GitHub Pages documents from the published measurements."""
+"""Build the bilingual project site and guides from the published measurements."""
 
 import argparse
 import csv
@@ -7,6 +7,11 @@ import shutil
 import statistics
 from html import escape
 from pathlib import Path
+
+if __package__:
+    from .guides import GUIDES, guide_content
+else:
+    from guides import GUIDES, guide_content
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE.parent / "results"
@@ -95,13 +100,26 @@ def benchmarks(zh):
     return "\n".join(result)
 
 
-def render(zh):
+def guide_links(zh, home, current=""):
+    links = []
+    for i, (key, guide) in enumerate(GUIDES.items(), 1):
+        if key != current:
+            title, desc = guide[zh]
+            links.append(f"""<a class="reading" href="{home}guides/{key}/">
+<span class="overline">0{i}</span><span><b>{escape(title)}</b>
+<small>{escape(desc)}</small></span>{icon("open")}</a>""")
+    return "".join(links)
+
+
+def render(zh, slug=""):
     def t(en, cn):
         return cn if zh else en
 
     lang = t("en", "zh-Hans")
-    root = t("./", "../")
-    url = BASE + LANG[lang]
+    suffix = f"guides/{slug}/" if slug else ""
+    home = "../../" if slug else "./"
+    root = ("../../" if slug else "") + ("../" if zh else "") or "./"
+    url = BASE + LANG[lang] + suffix
     readme = DOC + t("README.md", "README.zh-CN.md")
     title = t(
         "Blockwise 3DGS | Large-scale 3D Gaussian Splatting & Densification",
@@ -111,8 +129,11 @@ def render(zh):
         "Learn how blockwise training and Gaussian densification scale to thousands of COLMAP photos. Compare 3DGS and Mini-Splatting2 renders on SmallCity.",
         "如何用几千张照片训练 3DGS？了解大场景分块训练、相机可见性分配、高斯致密化间隔和跨块融合。拖动对比 SmallCity 上原始 3DGS、Mini-Splatting2 和 Blockwise 3DGS 的真实渲染结果。",
     )
+    if slug:
+        headline, desc = GUIDES[slug][zh]
+        title = headline + " | Blockwise 3DGS"
     alternates = "\n".join(
-        f'<link rel="alternate" hreflang="{key}" href="{BASE}{path}">'
+        f'<link rel="alternate" hreflang="{key}" href="{BASE}{path}{suffix}">'
         for key, path in LANG.items()
     )
     meta = {
@@ -126,13 +147,29 @@ def render(zh):
         "programmingLanguage": ["Python", "CUDA"],
         "image": BASE + "images/pass4_0461-blockwise.png",
     }
+    share_image = meta["image"]
+    if slug:
+        meta = {
+            "@context": "https://schema.org",
+            "@type": "TechArticle",
+            "headline": headline,
+            "description": desc,
+            "url": url,
+            "inLanguage": lang,
+            "isPartOf": BASE + LANG[lang],
+            "about": "3D Gaussian Splatting",
+        }
     nav = {
         "compare": t("Compare", "渲染对比"),
         "method": t("Method", "方法"),
         "results": t("Results", "实验结果"),
         "start": t("Quick start", "快速开始"),
+        "guides": t("Guides", "教程"),
     }
-    links = "".join(f'<a href="#{key}">{label}</a>' for key, label in nav.items())
+    prefix = home if slug else ""
+    links = "".join(
+        f'<a href="{prefix}#{key}">{label}</a>' for key, label in nav.items()
+    )
     psnr = scores()
     thumbs = []
     for i, (key, info) in enumerate(VIEWS.items()):
@@ -155,7 +192,8 @@ python run.py --scene data/site --out runs/site --cell 0"""
     def shell(cmd):
         return f'<div class="shell"><pre><code>{escape(cmd)}</code></pre><button aria-label="{t("Copy commands", "复制命令")}">{icon("copy")}<span>{t("Copy", "复制")}</span></button></div>'
 
-    return f"""<!doctype html>
+    viewer_script = "" if slug else f'<script defer src="{root}site.js"></script>'
+    head = f"""<!doctype html>
 <html lang="{lang}">
 <head>
 <meta charset="utf-8">
@@ -165,27 +203,51 @@ python run.py --scene data/site --out runs/site --cell 0"""
 <link rel="sitemap" type="application/xml" href="{BASE}sitemap.xml">
 <link rel="canonical" href="{url}">
 {alternates}
-<meta property="og:type" content="website">
+<meta property="og:type" content="{"article" if slug else "website"}">
 <meta property="og:site_name" content="Blockwise 3DGS">
 <meta property="og:title" content="{escape(title)}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{meta["image"]}">
+<meta property="og:image" content="{share_image}">
 <meta property="og:image:alt" content="{t("SmallCity street rendered by Blockwise 3DGS", "Blockwise 3DGS 渲染的 SmallCity 街道")}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#fafaf8">
 <script type="application/ld+json">{json.dumps(meta, ensure_ascii=False)}</script>
 <link rel="icon" href="{root}mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{root}site.css">
-<script defer src="{root}site.js"></script>
+<script defer src="{root}guide.js"></script>
+{viewer_script}
 </head>
 <body>
 <header><div class="bar wrap">
-<a class="wordmark" href="./"><img src="{root}mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
+<a class="wordmark" href="{home}"><img src="{root}mark.svg" alt="" width="33" height="35">Blockwise 3DGS</a>
 <nav aria-label="{t("Section navigation", "页面导航")}">{links}</nav>
-<div class="tools"><div class="language"><a lang="en" hreflang="en" href="{root}"{t(' aria-current="page"', "")}>EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="{root}zh/"{t("", ' aria-current="page"')}>中文</a></div>
+<div class="tools"><div class="language"><a lang="en" hreflang="en" href="{root}{suffix}"{t(' aria-current="page"', "")}>EN</a><span>/</span><a lang="zh-Hans" hreflang="zh-Hans" href="{root}zh/{suffix}"{t("", ' aria-current="page"')}>中文</a></div>
 <a class="github" href="{REPO}">{icon("github")}GitHub {icon("open")}</a></div></div></header>
-<main>
+"""
+    footer = f"""<footer><div class="wrap"><p>{t("Built on", "本项目基于")} <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> {t("and", "和")} <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>{t(".", "。")} {t("Bundled 3DGS code is for non-commercial research and evaluation.", "内置的 3DGS 代码仅限非商业研究和评测。")}</p>
+<div class="links"><a href="{DOC}THIRD_PARTY.md">{t("Licenses", "许可")}</a><a href="{DOC}README.md#references">{t("References", "参考文献")}</a><a href="{REPO}">GitHub ↗</a></div></div></footer>
+</body></html>
+"""
+
+    if slug:
+        content = guide_content(slug, zh, shell, DOC, home, root, psnr)
+        return (
+            head
+            + f"""<main class="wrap guide">
+<article>
+<a class="overline" href="{home}#guides">← {t("Training guides", "训练教程")}</a>
+<h1>{escape(headline)}</h1>
+{content}
+</article>
+<aside><h2>{t("Related guides", "延伸阅读")}</h2>{guide_links(zh, home, slug)}</aside>
+</main>"""
+            + footer
+        )
+
+    return (
+        head
+        + f"""<main>
 <div class="intro">
 <canvas aria-hidden="true" id="city"></canvas>
 <h1>Blockwise <span>3DGS</span></h1>
@@ -253,31 +315,43 @@ python run.py --scene data/site --out runs/site --cell 0"""
 <p>{t("Open <code>runs/site/final.ply</code> in a 3DGS viewer that supports degree-three spherical harmonics.", "用支持三阶球谐的 3DGS 查看器打开 <code>runs/site/final.ply</code>。")}</p>
 <div class="links"><a href="{readme}">{t("Read the guide", "中文使用指南")} ↗</a><a href="{DOC}docs/setup.md">{t("GPU setup", "GPU 配置")} ↗</a><a href="{DOC}references.bib">BibTeX ↗</a></div>
 </section>
+<section id="guides" class="wrap section">
+<p class="overline">04 / {t("Guides", "教程")}</p>
+<h2>{t("3DGS training guides", "3DGS 训练教程")}</h2>
+{guide_links(zh, home)}
+</section>
 </main>
-<footer><div class="wrap"><p>{t("Built on", "本项目基于")} <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> {t("and", "和")} <a href="https://arxiv.org/abs/2411.12788v1">Mini-Splatting2</a>{t(".", "。")} {t("Bundled 3DGS code is for non-commercial research and evaluation.", "内置的 3DGS 代码仅限非商业研究和评测。")}</p>
-<div class="links"><a href="{DOC}THIRD_PARTY.md">{t("Licenses", "许可")}</a><a href="{DOC}README.md#references">{t("References", "参考文献")}</a><a href="{REPO}">GitHub ↗</a></div></div></footer>
-</body></html>
 """
+        + footer
+    )
 
 
 def build(out):
     (out / "zh").mkdir(parents=True, exist_ok=True)
     (out / "images").mkdir(exist_ok=True)
-    for name in ("site.css", "site.js", "mark.svg"):
+    for name in ("site.css", "site.js", "guide.js", "mark.svg"):
         shutil.copyfile(HERE / name, out / name)
     for view in VIEWS:
         for key in METHODS:
             name = f"{view}-{key}.png"
             shutil.copyfile(RESULTS / "smallcity" / name, out / "images" / name)
+    urls = []
     for zh in (False, True):
-        target = out / "zh" if zh else out
-        (target / "index.html").write_text(render(zh), encoding="utf-8")
-    urls = "".join(f"<url><loc>{BASE}{path}</loc></url>\n" for path in ("", "zh/"))
+        for slug in ("", *GUIDES):
+            path = ("zh/" if zh else "") + (f"guides/{slug}/" if slug else "")
+            target = out / path
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "index.html").write_text(render(zh, slug), encoding="utf-8")
+            urls.append(BASE + path)
+    entries = "".join(f"  <url><loc>{escape(url)}</loc></url>\n" for url in urls)
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + urls
+        + entries
         + "</urlset>\n",
         encoding="utf-8",
+    )
+    (out / "sitemap.txt").write_text(
+        "".join(url + "\n" for url in urls), encoding="utf-8"
     )
     (out / ".nojekyll").touch()
 

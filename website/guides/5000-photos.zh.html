@@ -1,0 +1,22 @@
+<p class="lead">5,000 张训练照片，每步一张，训练 30,000 步，平均每张照片只能用 6 次。做大场景 3DGS 重建时，可以先算每张图能被训练几次，再看有多少个局部任务，以及合并后的模型规模。</p>
+<h2>先数清楚参与训练的照片</h2>
+<p>从配准成功的照片数开始算。默认 <code>--hold 8</code> 按文件名排序，将序号为 0、8、16 等的照片留作测试。如果配准成功的照片一共有 5,000 张，就有 4,375 张训练图、625 张测试图。在<a href="../densification/">致密化计算器</a>中填 4,375。不同方法要使用相同的测试集。</p>
+<h2>复现 SmallCity 实验</h2>
+<p>按<a href="${doc}docs/setup.md">环境配置说明</a>安装依赖，将 <a href="${doc}docs/results.md#reproduce-the-runs">SmallCity 数据集</a>解压到 <code>raw/small_city</code>，再指定空目录存放转换结果。已准备好的场景可以跳过转换。</p>
+$prepare
+<p>先在 CPU 上执行第一行，检查 <code>runs/smallcity/ours/scene.json</code> 中每个任务的图片数量，再在 CUDA 机器上执行第二行。</p>
+$run
+<p>SmallCity 约有 5,000 张训练图，另有 728 张留出测试图。实际分出了 86 个网格、88 个局部任务。每个局部任务训练 18,000 步，合计 1,584,000 步。估算总耗时还要加上全局训练和多视角评分。</p>
+<h2>在相同视角下比较三种方法</h2>
+<p>对同一份数据运行两条基线命令，每种方法单独保存输出。下表数据来自<a href="${doc}results/scenes.csv">已发布的实验记录</a>。</p>
+$baselines
+<div class="tablebox"><table>
+<caption>SmallCity · 1024 × 690 · 728 张测试图</caption>
+<thead><tr><th>方法</th><th>PSNR (dB)</th><th>SSIM</th><th>LPIPS ↓</th></tr></thead>
+<tbody>$metrics</tbody></table></div>
+<p>平均 PSNR 提升了 2.224 dB，同时训练预算也更高。分块方案用了约 1,130 万个高斯，累计任务用时 20.36 小时。原始 3DGS 约为 154 万个高斯、0.65 小时。累计用时包含 CPU 工作，各任务并行时，实际等待时间会不同。</p>
+<h2>同时看提升和退化的视角</h2>
+<p>先看第一组图中店铺墙上的字。728 个测试视角中，分块方案有 693 个视角的 PSNR 超过原始 3DGS。评测使用整张图，包括原图中的黑色遮罩区域。</p>
+$store
+<p>有 5 个视角下降超过 3 dB。下面是退化最大的视角，暗斑遮住了路面和建筑，具体原因仍未确定。如果最终要沿固定路线漫游，建议结合<a href="${doc}results/views.csv">逐视角数据</a>优先检查沿途的困难视角。</p>
+$failure

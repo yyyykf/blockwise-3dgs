@@ -2,6 +2,8 @@
 
 [English](README.md) · **简体中文** · [项目主页与交互式渲染对比](https://yyyykf.github.io/blockwise-3dgs/zh/)
 
+[大场景 3DGS 分块训练](https://yyyykf.github.io/blockwise-3dgs/zh/guides/blockwise-training/) · [致密化步数计算器](https://yyyykf.github.io/blockwise-3dgs/zh/guides/densification/) · [用 5,000 张照片训练](https://yyyykf.github.io/blockwise-3dgs/zh/guides/5000-photos/)
+
 ## 为什么拍了几千张照片，3DGS 渲染还是很模糊？
 
 你沿街拍了几千张照片，用 COLMAP 解出了相机位姿，再用原始 3D Gaussian Splatting（3DGS，三维高斯泼溅）训练。大楼的轮廓已经很清楚，路边的车却和地面糊在一起。**从拍一栋楼到拍一整条街，训练步数该加多少？高斯致密化的间隔又该怎么定？**

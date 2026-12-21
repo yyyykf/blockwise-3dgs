@@ -1,0 +1,16 @@
+<p class="lead">A camera on one side of a street can see more of the opposite block than its own. Give it one primary assignment, then let nearby jobs borrow the view. You can check the entire plan on CPU before training a single Gaussian.</p>
+<h2>Choose the grid in scene units</h2>
+<p>Follow the <a href="${home}#start">setup instructions</a>. Put undistorted photos in <code>data/site/images</code> and the registered COLMAP model in <code>data/site/sparse/0</code>. The example assumes Z is up and one scene unit is one metre. Each cell covers 4 × 4 metres in XY and spans the full height.</p>
+$plan
+<p>If Y is up, use <code>--axes xz</code>. For a reconstruction with unknown scale, try <code>--cell 0</code> without an axis override. This estimates the plane and scale from camera centres. Use a new output directory for each plan so you can compare the layouts.</p>
+<h2>Read the two counts per job</h2>
+<p>Open <code>runs/xy4/scene.json</code>. Each block lists <code>primary</code> camera IDs and a larger or equal <code>train</code> set including borrowed views. For example, if 240 photos choose one cell, a budget of 150 splits them into two jobs of 120 primary photos. Each job can then borrow up to 30 more. Both jobs cover the same physical cell.</p>
+<p>Across all jobs, the primary counts should sum to the number of training views. If many jobs share one location, inspect the camera trajectory. Compare a smaller cell width with the same budget to see whether it separates distinct parts of the street.</p>
+<h2>How can we assign cameras without SfM tracks?</h2>
+<p>The planner projects up to 250,000 initial points into a 128 × 96 depth buffer per camera. It scores each cell by visible point coverage and proximity. For a 4-unit cell, the visibility band extends 1 unit past each edge. The local trainer takes a wider 5-unit margin of initial geometry on each side. A registered XYZ/RGB cloud supplied with <code>--ply</code> can provide these points.</p>
+$train
+<h2>Check a boundary in the merged model</h2>
+<p>Look at the parked car and the road around its wheels. A hard crop can remove useful geometry at a boundary. Here the method first keeps supported in-cell Gaussians, then checks additional candidates against the global render across training views.</p>
+$car
+<p>For each candidate, the local 9 × 9 patch must beat the global patch in at least 55% of eligible views, with at least four observations and a mean log gain above 0.04. A good patch can still contain a bad Gaussian. Check nearby views for floaters.</p>
+<p>In <code>extra.json</code>, <code>outside</code> counts recovered Gaussians outside the source cell and <code>guard_removed</code> counts rejected candidates near cameras. Open <code>final.ply</code> to inspect the jointly refined scene. See the <a href="${doc}blockwise/partitioning/assignment.py">assignment code</a> and <a href="${doc}docs/method.md">fusion criteria</a>.</p>
